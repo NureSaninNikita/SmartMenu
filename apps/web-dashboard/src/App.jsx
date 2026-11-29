@@ -89,7 +89,7 @@ function App() {
   useEffect(() => {
     const updateSession = () => setSession(readSession());
     window.addEventListener(AUTH_CHANGE_EVENT, updateSession);
-    if (readSession()) authService.getCurrentUser().catch(() => {});
+    if (readSession()) authService.getCurrentUser().catch(() => { });
     return () => window.removeEventListener(AUTH_CHANGE_EVENT, updateSession);
   }, []);
 
@@ -119,23 +119,33 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/restaurants/:restaurantId/dishes/:dishId" element={<Dish session={session} onOpenAuth={setAuthModal} />} />
         <Route path="/restaurants/:restaurantId" element={<Restaurant session={session} onOpenAuth={setAuthModal} />} />
-        <Route path="/restaurant-admin" element={
-          <ProtectedPage session={session} roles={['RestaurantAdmin']}><RestaurantAdmin /></ProtectedPage>
-        } />
-        <Route path="/restaurant-admin/categories" element={
-          <ProtectedPage session={session} roles={['RestaurantAdmin']}><MenuCategories session={session} /></ProtectedPage>
-        } />
-        <Route path="/restaurant-admin/dishes" element={
-          <ProtectedPage session={session} roles={['RestaurantAdmin']}><RestaurantDishes session={session} /></ProtectedPage>
-        } />
+        <Route
+          path="/restaurant-admin"
+          element={
+            <ProtectedPage session={session} roles={['RestaurantAdmin']}>
+              <RestaurantAdmin />
+            </ProtectedPage>
+          }
+        >
+          <Route index element={<Navigate to="categories" replace />} />
+          <Route
+            path="categories"
+            element={<MenuCategories session={session} />}
+          />
+          <Route
+            path="dishes"
+            element={<RestaurantDishes session={session} />}
+          />
+          <Route
+            path="availability"
+            element={<DishAvailability session={session} />}
+          />
+        </Route>
         <Route path="/profile" element={
           <ProtectedPage session={session}><Profile session={session} onLogout={authService.logout} /></ProtectedPage>
         } />
         <Route path="/admin" element={
           <ProtectedPage session={session} roles={['SystemAdmin']}><SystemAdmin currentUserId={session?.user.id} /></ProtectedPage>
-        } />
-        <Route path="/restaurant-admin/availability" element={
-          <ProtectedPage session={session} roles={['RestaurantAdmin']}><DishAvailability session={session} /></ProtectedPage>
         } />
       </Routes>
 

@@ -1,0 +1,143 @@
+.admin-page.restaurant-dishes {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.restaurant-dishes__restaurant {
+  grid-template-columns: minmax(180px, 320px) auto;
+  align-items: end;
+  justify-content: start;
+  margin-bottom: 22px;
+}
+
+.restaurant-dishes__restaurant > .admin-button {
+  min-height: 36px;
+}
+
+.restaurant-dishes__restaurant-name {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  color: #26332d;
+  font-size: 16px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.restaurant-dishes__editor {
+  scroll-margin-top: 110px;
+}
+
+.restaurant-dishes__numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 18px;
+  margin-top: 18px;
+}
+
+.restaurant-dishes__ingredients {
+  margin-top: 22px;
+}
+
+.restaurant-dishes__ingredient-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 12px;
+  max-height: 230px;
+  overflow-y: auto;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid #d5ddd7;
+  border-radius: 6px;
+  background: #f7f9f7;
+  scrollbar-width: thin;
+}
+
+.restaurant-dishes__ingredient {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 0;
+  color: #46594d;
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.restaurant-dishes .restaurant-dishes__ingredient input {
+  flex: 0 0 16px;
+  width: 16px;
+  min-height: 0;
+  height: 16px;
+  margin: 1px 0 0;
+  padding: 0;
+  accent-color: #245c42;
+}
+
+.restaurant-dishes__ingredient span {
+  overflow-wrap: anywhere;
+}
+
+.restaurant-dishes__ingredient-form {
+  margin-top: 16px;
+}
+
+.restaurant-dishes__ingredient-form .admin-form__field {
+  max-width: 440px;
+}
+
+.restaurant-dishes__empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #66736a;
+  font-size: 12px;
+}
+
+.restaurant-dishes__filters {
+  grid-template-columns: minmax(200px, 1fr) minmax(180px, 300px);
+}
+
+.restaurant-dishes__table {
+  min-width: 780px;
+}
+
+.restaurant-dishes__table .admin-table__secondary {
+  display: -webkit-box;
+  max-width: 480px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.restaurant-dishes__price {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 1000px) {
+  .restaurant-dishes__ingredient-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .restaurant-dishes__restaurant,
+  .restaurant-dishes__filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .restaurant-dishes__restaurant > .admin-button {
+    justify-self: start;
+  }
+
+  .restaurant-dishes__numbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .restaurant-dishes__ingredient-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
