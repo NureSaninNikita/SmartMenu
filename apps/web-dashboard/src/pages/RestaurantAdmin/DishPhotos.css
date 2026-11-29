@@ -1,0 +1,140 @@
+.dish-photos {
+  margin-top: 20px;
+}
+
+.dish-photos__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.dish-photos__slot {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #d5ddd7;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.dish-photos__picker {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #f1f4f2;
+  color: #66736a;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dish-photos__picker img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dish-photos__overlay {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 12px;
+  background: rgb(25 53 37 / 85%);
+  color: #fff;
+  font-size: 12px;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.dish-photos__picker:hover:not(:disabled) .dish-photos__overlay,
+.dish-photos__picker:focus-visible .dish-photos__overlay {
+  opacity: 1;
+}
+
+.dish-photos__picker:focus-visible {
+  outline-offset: -4px;
+}
+
+.dish-photos__caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 10px;
+}
+
+.dish-photos__pending {
+  margin-right: auto;
+  color: #856321;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dish-photos__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dish-photos__slot--add {
+  border-style: dashed;
+  border-color: #a9c2ab;
+}
+
+.dish-photos__picker--add {
+  display: grid;
+  place-items: center;
+  transition: background-color 0.2s;
+}
+
+.dish-photos__picker--add:hover:not(:disabled) {
+  background: #eaf0ec;
+}
+
+.dish-photos__placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.dish-photos__placeholder > span {
+  color: #8ba393;
+  font-size: 36px;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.dish-photos__status {
+  margin: 12px 0 0;
+  color: #66736a;
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .dish-photos__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (hover: none) {
+  .dish-photos__overlay {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dish-photos__overlay,
+  .dish-photos__picker--add {
+    transition: none;
+  }
+}

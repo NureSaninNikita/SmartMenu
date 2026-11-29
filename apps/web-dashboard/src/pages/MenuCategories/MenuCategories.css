@@ -1,0 +1,72 @@
+.categories-page__toolbar {
+  grid-template-columns: minmax(180px, 320px) auto;
+  align-items: end;
+  justify-content: start;
+  margin-bottom: 22px;
+}
+
+.categories-page__toolbar > .admin-button {
+  min-height: 36px;
+}
+
+.categories-page__table {
+  min-width: 700px;
+}
+
+.categories-page__table tbody th {
+  width: 100%;
+}
+
+.categories-page__table .admin-table__secondary {
+  max-width: 640px;
+  white-space: pre-wrap;
+}
+
+.categories-page__order {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 112px;
+}
+
+.categories-page__order > span {
+  min-width: 24px;
+  color: #66736a;
+  font-variant-numeric: tabular-nums;
+}
+
+.categories-page__order .admin-button {
+  min-width: 32px;
+  padding: 6px;
+}
+
+@media (max-width: 700px) {
+  .categories-page__toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .categories-page__toolbar > .admin-button {
+    justify-self: start;
+  }
+}
+.admin-page.categories-page {
+  max-width: none;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.categories-page .admin-table-wrapper {
+  max-height: none;
+  overflow-x: auto;
+}
+
+.categories-page__restaurant-name {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  color: #26332d;
+  font-size: 16px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
