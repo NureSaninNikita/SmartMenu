@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import reviewService from '../../services/reviewService';
-import ReviewActions from '../../components/Feedback/ReviewActions';
+import MyReviews from './MyReviews';
+
 import {
   PREFS_CHANGE_EVENT,
   addBlacklistIngredient,
@@ -18,7 +19,7 @@ import './Profile.css';
 
 const PROFILE_TABS = [
   { id: 'profile', label: 'Профіль' },
-  { id: 'ratings', label: 'Мої оцінки' },
+//  { id: 'ratings', label: 'Мої оцінки' },
   { id: 'reviews', label: 'Мої відгуки' },
   { id: 'whitelist', label: 'Білий список' },
   { id: 'blacklist', label: 'Чорний список' },
@@ -39,7 +40,7 @@ function Profile({ session, onLogout }) {
 
   const [reviews, setReviews] = useState([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
-  const [reviewsError, setReviewsError] = useState('');
+  const [, setReviewsError] = useState('');
 
   const [prefs, setPrefs] = useState(readPreferences);
   const [listSearch, setListSearch] = useState('');
@@ -51,18 +52,6 @@ function Profile({ session, onLogout }) {
     return () => window.removeEventListener(PREFS_CHANGE_EVENT, sync);
   }, []);
 
-  const loadMyReviews = useCallback(async () => {
-    setReviewsLoading(true);
-    setReviewsError('');
-    try {
-      const result = await reviewService.getMyReviews();
-      setReviews(result);
-    } catch (failure) {
-      setReviewsError(apiErrorMessage(failure, 'Не вдалося завантажити ваші відгуки.'));
-    } finally {
-      setReviewsLoading(false);
-    }
-  }, []);
 
   useEffect(() => {
     if (activeTab !== 'reviews' && activeTab !== 'ratings') return undefined;
@@ -309,76 +298,7 @@ function Profile({ session, onLogout }) {
           )}
 
           {activeTab === 'reviews' && (
-            <>
-              <span className="sm-eyebrow">Ваша активність</span>
-              <h2 className="profile-panel__title">Мої відгуки</h2>
-
-              {reviewsLoading ? (
-                <div className="profile-empty-box" role="status">
-                  <p>Завантажуємо вашу історію відгуків…</p>
-                </div>
-              ) : reviewsError ? (
-                <p className="feedback-alert feedback-alert--error" role="alert">
-                  {reviewsError}
-                </p>
-              ) : reviews.length === 0 ? (
-                <div className="profile-empty-box">
-                  <span className="profile-empty-box__icon" aria-hidden="true">⌕</span>
-                  <h3 className="sm-serif">Відгуків поки немає</h3>
-                  <p>Ваші відгуки з’являться тут.</p>
-                </div>
-              ) : (
-                <ul className="feedback-list">
-                  {reviews.map((review) => {
-                    const dateIso = review.editedAt || review.createdAt;
-                    return (
-                      <li key={review.id} className="feedback-item">
-                        <div className="feedback-item__head">
-                          <div>
-                            <h3 className="feedback-item__author">
-                              {review.dishId
-                                ? `Відгук до страви №${review.dishId}`
-                                : review.restaurantId
-                                  ? `Відгук про заклад №${review.restaurantId}`
-                                  : 'Відгук'}
-                            </h3>
-                            <div className="feedback-item__meta">
-                              <time dateTime={dateIso}>
-                                {new Date(dateIso).toLocaleDateString('uk-UA', {
-                                  day: 'numeric',
-                                  month: 'long',
-                                  year: 'numeric',
-                                })}
-                              </time>
-                              {review.editedAt && (
-                                <span className="feedback-item__edited">змінено</span>
-                              )}
-                            </div>
-                          </div>
-
-                          {review.restaurantId && !review.dishId && (
-                            <Link
-                              to={`/restaurants/${review.restaurantId}?tab=reviews`}
-                              className="profile-review-target-link"
-                            >
-                              До закладу →
-                            </Link>
-                          )}
-                        </div>
-
-                        <p className="feedback-item__text">{review.text}</p>
-
-                        <ReviewActions
-                          review={review}
-                          session={session}
-                          onChanged={loadMyReviews}
-                        />
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </>
+            <MyReviews key={session.user.id} session={session} />
           )}
 
           {activeTab === 'whitelist' && (

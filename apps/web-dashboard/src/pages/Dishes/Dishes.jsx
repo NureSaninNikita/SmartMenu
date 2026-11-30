@@ -58,7 +58,7 @@ function Dishes() {
   const minPriceParam = searchParams.get('minPrice') || '';
   const maxPriceParam = searchParams.get('maxPrice') || '';
   const restaurantOpenOnly = searchParams.get('openNow') === 'true';
-  const availableOnly = searchParams.get('availableOnly') === 'true';
+  const availableOnly = searchParams.get('availableOnly') !== 'false';
   const sortBy = searchParams.get('sort') || 'relevance';
   const viewMode = searchParams.get('view') === 'list' ? 'list' : 'card';
 
@@ -696,7 +696,7 @@ function Dishes() {
                 type="checkbox"
                 checked={availableOnly}
                 onChange={(event) =>
-                  updateParam('availableOnly', event.target.checked ? 'true' : '')
+                  updateParam('availableOnly', event.target.checked ? 'true' : 'false')
                 }
               />
               <span className="dishes-switch-row__track" aria-hidden="true" />

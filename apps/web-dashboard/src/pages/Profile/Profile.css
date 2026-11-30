@@ -1,4 +1,6 @@
 .profile-page {
+  box-sizing: border-box;
+  width: 100%;
   max-width: var(--container-max);
   margin: 0 auto;
   padding: 36px 24px 72px;

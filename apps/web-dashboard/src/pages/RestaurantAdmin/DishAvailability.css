@@ -1,0 +1,137 @@
+.admin-page.availability-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.availability-page__restaurant {
+  grid-template-columns: minmax(180px, 320px) auto;
+  align-items: end;
+  justify-content: start;
+  margin-bottom: 20px;
+}
+
+.availability-page__restaurant > .admin-button {
+  min-height: 36px;
+}
+
+.availability-page__restaurant-name {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.availability-page__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin-bottom: 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.availability-page__summary strong {
+  margin-left: 4px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.availability-page__filters {
+  grid-template-columns: minmax(200px, 1fr) 220px;
+}
+
+.availability-page__table {
+  min-width: 650px;
+}
+
+.availability-page__table tbody th {
+  width: 100%;
+}
+
+.availability-page__dish-link {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.availability-page__dish-link:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.availability-page__price {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.availability-page__control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 135px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.availability-page__switch {
+  position: relative;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #cbd7d4;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.availability-page__switch > span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+  transition: transform 0.2s;
+}
+
+.availability-page__switch[aria-checked="true"] {
+  background: var(--primary);
+}
+
+.availability-page__switch[aria-checked="true"] > span {
+  transform: translateX(18px);
+}
+
+@media (max-width: 700px) {
+  .availability-page__restaurant,
+  .availability-page__filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .availability-page__restaurant > .admin-button {
+    justify-self: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .availability-page__switch,
+  .availability-page__switch > span {
+    transition: none;
+  }
+}
+
+.availability-page .admin-table-wrapper {
+  max-height: none;
+  overflow-x: auto;
+}

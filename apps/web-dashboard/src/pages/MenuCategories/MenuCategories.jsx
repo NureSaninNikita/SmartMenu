@@ -500,15 +500,7 @@ function MenuCategories({ session }) {
 
   return (
     <main className="admin-page categories-page">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">Керування закладом</p>
-          <h1>Категорії меню</h1>
-          <p className="admin-page__intro">
-            Упорядковуйте меню свого закладу.
-          </p>
-        </div>
-      </header>
+      
 
       {restaurantId == null ? (
         <p className="admin-message">
