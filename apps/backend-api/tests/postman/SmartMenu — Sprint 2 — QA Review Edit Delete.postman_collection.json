@@ -1,0 +1,868 @@
+{
+  "info": {
+    "_postman_id": "fe53d1f7-fef4-41a8-882e-b78976d9cef9",
+    "name": "SmartMenu — Sprint 2 — QA Review Edit Delete",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60041117",
+    "_collection_link": "https://go.postman.co/collection/60041117-fe53d1f7-fef4-41a8-882e-b78976d9cef9?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "QA — Setup — Verify Owner Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Setup: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"Setup: Reviews returned as array\", function () {\n        pm.expect(data).to.be.an(\"array\");\n    });\n\n    pm.test(\"Setup: Correct review owner\", function () {\n        pm.expect(data.length).to.be.above(0);\n        pm.expect(data.every(r => r.userId === 55)).to.equal(true);\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/reviews/mine",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "reviews",
+            "mine"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "QA — Setup — Create Dish Review",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Setup: HTTP Status = 201\", function () {\n    pm.response.to.have.status(201);\n});\n\nif (pm.response.code === 201) {\n    const data = pm.response.json();\n\n    pm.test(\"Setup: Review ID is valid\", function () {\n        pm.expect(data.id).to.be.a(\"number\").above(0);\n    });\n\n    pm.test(\"Setup: Correct review owner\", function () {\n        pm.expect(data.userId).to.equal(55);\n    });\n\n    pm.test(\"Setup: Correct dish ID\", function () {\n        pm.expect(data.dishId).to.equal(242);\n    });\n\n    pm.environment.set(\"qa41_dish_review_id\", data.id);\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"text\": \"QA Sprint 2 — Task 41: початковий відгук про страву.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/242/reviews",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "242",
+            "reviews"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "QA — Setup — Create Restaurant Review",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Setup: HTTP Status = 201\", function () {\n    pm.response.to.have.status(201);\n});\n\nif (pm.response.code === 201) {\n    const data = pm.response.json();\n\n    pm.test(\"Setup: Review ID is valid\", function () {\n        pm.expect(data.id).to.be.a(\"number\").above(0);\n    });\n\n    pm.test(\"Setup: Correct review owner\", function () {\n        pm.expect(data.userId).to.equal(55);\n    });\n\n    pm.test(\"Setup: Correct restaurant ID\", function () {\n        pm.expect(data.restaurantId).to.equal(4);\n    });\n\n    pm.environment.set(\"qa41_restaurant_review_id\", data.id);\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"text\": \"QA Sprint 2 — Task 41: початковий відгук про заклад.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/restaurants/4/reviews",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "restaurants",
+            "4",
+            "reviews"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "QA — Setup — Login Second User",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Setup: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"Setup: Second user token received\", function () {\n        pm.expect(data.token).to.be.a(\"string\").that.is.not.empty;\n    });\n\n    pm.test(\"Setup: User is not the review owner\", function () {\n        pm.expect(data.user.id).to.be.a(\"number\").above(0);\n        pm.expect(data.user.id).to.not.equal(55);\n    });\n\n    pm.environment.set(\"qa41_second_user_token\", data.token);\n    pm.environment.set(\"qa41_second_user_id\", data.user.id);\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"email\": \"vladik.yarosh16@gmail.com\",\n    \"password\": \"{{vault:qa41_second_user_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/auth/login",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-01 — Dish Review — Foreign Edit Forbidden",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-01: HTTP Status = 403\", function () {\n    pm.response.to.have.status(403);\n});\n\npm.test(\"TC-01: Foreign review editing rejected\", function () {\n    pm.expect(pm.response.code).to.not.be.within(200, 299);\n});\n\npm.test(\"TC-01: Second user is not the owner\", function () {\n    pm.expect(\n        Number(pm.environment.get(\"qa41_second_user_id\"))\n    ).to.equal(72);\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa41_second_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"text\": \"QA Sprint 2 — Task 41: спроба редагування чужого відгуку.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/reviews/{{qa41_dish_review_id}}",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "reviews",
+            "{{qa41_dish_review_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-02 — Dish Review — Foreign Delete Forbidden",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-02: HTTP Status = 403\", function () {\n    pm.response.to.have.status(403);\n});\n\npm.test(\"TC-02: Foreign review deletion rejected\", function () {\n    pm.expect(pm.response.code).to.not.be.within(200, 299);\n});\n\npm.test(\"TC-02: Second user is not the owner\", function () {\n    pm.expect(\n        Number(pm.environment.get(\"qa41_second_user_id\"))\n    ).to.equal(72);\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa41_second_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/reviews/{{qa41_dish_review_id}}",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "reviews",
+            "{{qa41_dish_review_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-03 — Dish Review — Unchanged After Forbidden Actions",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-03: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    const review = data.find(r =>\n        r.id === Number(\n            pm.environment.get(\"qa41_dish_review_id\")\n        )\n    );\n\n    pm.test(\"TC-03: Review still exists\", function () {\n        pm.expect(review).to.exist;\n    });\n\n    pm.test(\"TC-03: Review text unchanged\", function () {\n        pm.expect(review.text).to.equal(\n            \"QA Sprint 2 — Task 41: початковий відгук про страву.\"\n        );\n    });\n\n    pm.test(\"TC-03: Review owner unchanged\", function () {\n        pm.expect(review.userId).to.equal(55);\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/reviews/mine",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "reviews",
+            "mine"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-04 — Restaurant Review — Foreign Edit Forbidden",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-04: HTTP Status = 403\", function () {\n    pm.response.to.have.status(403);\n});\n\npm.test(\"TC-04: Foreign restaurant review editing rejected\", function () {\n    pm.expect(pm.response.code).to.not.be.within(200, 299);\n});\n\npm.test(\"TC-04: Second user is not the owner\", function () {\n    pm.expect(\n        Number(pm.environment.get(\"qa41_second_user_id\"))\n    ).to.equal(72);\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa41_second_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"text\": \"QA Sprint 2 — Task 41: спроба редагування чужого відгуку про заклад.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/reviews/{{qa41_restaurant_review_id}}",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "reviews",
+            "{{qa41_restaurant_review_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-05 — Restaurant Review — Foreign Delete Forbidden",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-05: HTTP Status = 403\", function () {\n    pm.response.to.have.status(403);\n});\n\npm.test(\"TC-05: Foreign restaurant review deletion rejected\", function () {\n    pm.expect(pm.response.code).to.not.be.within(200, 299);\n});\n\npm.test(\"TC-05: Second user is not the owner\", function () {\n    pm.expect(\n        Number(pm.environment.get(\"qa41_second_user_id\"))\n    ).to.equal(72);\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa41_second_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/reviews/{{qa41_restaurant_review_id}}",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "reviews",
+            "{{qa41_restaurant_review_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-06 — Restaurant Review — Unchanged After Forbidden Actions",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-06: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    const review = data.find(r =>\n        r.id === Number(\n            pm.environment.get(\"qa41_restaurant_review_id\")\n        )\n    );\n\n    pm.test(\"TC-06: Review still exists\", function () {\n        pm.expect(review).to.exist;\n    });\n\n    pm.test(\"TC-06: Review text unchanged\", function () {\n        pm.expect(review.text).to.equal(\n            \"QA Sprint 2 — Task 41: початковий відгук про заклад.\"\n        );\n    });\n\n    pm.test(\"TC-06: Review owner unchanged\", function () {\n        pm.expect(review.userId).to.equal(55);\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/restaurants/4/reviews",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "restaurants",
+            "4",
+            "reviews"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-07 — Dish Rating — Before Review Changes",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-07: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"TC-07: Correct dish ID\", function () {\n        pm.expect(data.dishId).to.equal(242);\n    });\n\n    pm.test(\"TC-07: Personal rating = 4\", function () {\n        pm.expect(data.value).to.equal(4);\n    });\n\n    pm.test(\"TC-07: Rating count is valid\", function () {\n        pm.expect(data.ratingCount).to.be.a(\"number\").above(0);\n    });\n\n    pm.environment.set(\"qa41_rating_before\", data.value);\n    pm.environment.set(\"qa41_rating_count_before\", data.ratingCount);\n    pm.environment.set(\"qa41_average_rating_before\", data.averageRating);\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/242/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "242",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-08 — Dish Review — Owner Edit",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-08: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"TC-08: Review ID unchanged\", function () {\n        pm.expect(data.id).to.equal(\n            Number(pm.environment.get(\"qa41_dish_review_id\"))\n        );\n    });\n\n    pm.test(\"TC-08: Review text updated\", function () {\n        pm.expect(data.text).to.equal(\n            \"QA Sprint 2 — Task 41: відгук про страву відредаговано через API.\"\n        );\n    });\n\n    pm.test(\"TC-08: Correct review owner\", function () {\n        pm.expect(data.userId).to.equal(55);\n    });\n\n    pm.test(\"TC-08: EditedAt is valid\", function () {\n        pm.expect(data.editedAt).to.be.a(\"string\");\n        pm.expect(Number.isNaN(Date.parse(data.editedAt)))\n            .to.equal(false);\n    });\n\n    pm.test(\"TC-08: Rating unchanged\", function () {\n        pm.expect(data.rating).to.equal(\n            Number(pm.environment.get(\"qa41_rating_before\"))\n        );\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"text\": \"QA Sprint 2 — Task 41: відгук про страву відредаговано через API.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/reviews/{{qa41_dish_review_id}}",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "reviews",
+            "{{qa41_dish_review_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-09 — Restaurant Review — Owner Edit",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-09: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"TC-09: Review ID unchanged\", function () {\n        pm.expect(data.id).to.equal(\n            Number(pm.environment.get(\"qa41_restaurant_review_id\"))\n        );\n    });\n\n    pm.test(\"TC-09: Review text updated\", function () {\n        pm.expect(data.text).to.equal(\n            \"QA Sprint 2 — Task 41: відгук про заклад відредаговано через API.\"\n        );\n    });\n\n    pm.test(\"TC-09: Correct review owner\", function () {\n        pm.expect(data.userId).to.equal(55);\n    });\n\n    pm.test(\"TC-09: EditedAt is valid\", function () {\n        pm.expect(data.editedAt).to.be.a(\"string\");\n        pm.expect(Number.isNaN(Date.parse(data.editedAt)))\n            .to.equal(false);\n    });\n\n    pm.test(\"TC-09: Correct restaurant ID\", function () {\n        pm.expect(data.restaurantId).to.equal(4);\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"text\": \"QA Sprint 2 — Task 41: відгук про заклад відредаговано через API.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/reviews/{{qa41_restaurant_review_id}}",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "reviews",
+            "{{qa41_restaurant_review_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-10 — Dish Rating — Unchanged After Edit",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-10: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"TC-10: Correct dish ID\", function () {\n        pm.expect(data.dishId).to.equal(242);\n    });\n\n    pm.test(\"TC-10: Personal rating unchanged\", function () {\n        pm.expect(data.value).to.equal(\n            Number(pm.environment.get(\"qa41_rating_before\"))\n        );\n    });\n\n    pm.test(\"TC-10: Average rating unchanged\", function () {\n        pm.expect(data.averageRating).to.equal(\n            Number(pm.environment.get(\"qa41_average_rating_before\"))\n        );\n    });\n\n    pm.test(\"TC-10: Rating count unchanged\", function () {\n        pm.expect(data.ratingCount).to.equal(\n            Number(pm.environment.get(\"qa41_rating_count_before\"))\n        );\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/242/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "242",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-11 — Dish Review — Owner Delete",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-11: HTTP Status = 204\", function () {\n    pm.response.to.have.status(204);\n});\n\npm.test(\"TC-11: Response body is empty\", function () {\n    pm.expect(pm.response.text()).to.equal(\"\");\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/reviews/{{qa41_dish_review_id}}",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "reviews",
+            "{{qa41_dish_review_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-12 — Restaurant Review — Owner Delete",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-12: HTTP Status = 204\", function () {\n    pm.response.to.have.status(204);\n});\n\npm.test(\"TC-12: Response body is empty\", function () {\n    pm.expect(pm.response.text()).to.equal(\"\");\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/reviews/{{qa41_restaurant_review_id}}",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "reviews",
+            "{{qa41_restaurant_review_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-13 — Deleted Reviews — Absent From My Reviews",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-13: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    const dishId = Number(\n        pm.environment.get(\"qa41_dish_review_id\")\n    );\n\n    const restaurantId = Number(\n        pm.environment.get(\"qa41_restaurant_review_id\")\n    );\n\n    pm.test(\"TC-13: Reviews returned as array\", function () {\n        pm.expect(data).to.be.an(\"array\");\n    });\n\n    pm.test(\"TC-13: Deleted dish review is absent\", function () {\n        pm.expect(dishId).to.be.above(0);\n        pm.expect(data.some(r => r.id === dishId))\n            .to.equal(false);\n    });\n\n    pm.test(\"TC-13: Deleted restaurant review is absent\", function () {\n        pm.expect(restaurantId).to.be.above(0);\n        pm.expect(data.some(r => r.id === restaurantId))\n            .to.equal(false);\n    });\n\n    pm.test(\"TC-13: Other reviews preserved\", function () {\n        pm.expect(data.some(r => r.id === 470))\n            .to.equal(true);\n\n        pm.expect(data.some(r => r.id === 471))\n            .to.equal(true);\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/reviews/mine",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "reviews",
+            "mine"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-14 — Restaurant Review — Absent After Delete",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-14: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    const deletedId = Number(\n        pm.environment.get(\"qa41_restaurant_review_id\")\n    );\n\n    pm.test(\"TC-14: Reviews returned as array\", function () {\n        pm.expect(data).to.be.an(\"array\");\n    });\n\n    pm.test(\"TC-14: Deleted review is absent\", function () {\n        pm.expect(deletedId).to.be.above(0);\n        pm.expect(data.some(r => r.id === deletedId))\n            .to.equal(false);\n    });\n\n    pm.test(\"TC-14: Other reviews preserved\", function () {\n        pm.expect(data.some(r => r.id === 471))\n            .to.equal(true);\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/restaurants/4/reviews",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "restaurants",
+            "4",
+            "reviews"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-15 — Dish Rating — Unchanged After Delete",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-15: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"TC-15: Correct dish ID\", function () {\n        pm.expect(data.dishId).to.equal(242);\n    });\n\n    pm.test(\"TC-15: Personal rating unchanged\", function () {\n        pm.expect(data.value).to.equal(\n            Number(pm.environment.get(\"qa41_rating_before\"))\n        );\n    });\n\n    pm.test(\"TC-15: Average rating unchanged\", function () {\n        pm.expect(data.averageRating).to.equal(\n            Number(pm.environment.get(\"qa41_average_rating_before\"))\n        );\n    });\n\n    pm.test(\"TC-15: Rating count unchanged\", function () {\n        pm.expect(data.ratingCount).to.equal(\n            Number(pm.environment.get(\"qa41_rating_count_before\"))\n        );\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/242/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "242",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

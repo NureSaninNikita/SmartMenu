@@ -1,0 +1,988 @@
+{
+  "info": {
+    "_postman_id": "f66ae06b-e616-4497-9f52-4aba695917b6",
+    "name": "SmartMenu — Sprint 2 — QA Dish Ratings",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60041117",
+    "_collection_link": "https://go.postman.co/collection/60041117-f66ae06b-e616-4497-9f52-4aba695917b6?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "QA — Setup — Verify Owner Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Setup: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"Setup: Correct dish ID\", function () {\n        pm.expect(data.dishId).to.equal(242);\n    });\n\n    pm.test(\"Setup: Personal rating = 4\", function () {\n        pm.expect(data.value).to.equal(4);\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/242/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "242",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "QA — Setup — Find Unrated Dish",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Setup: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"Setup: Dishes returned as array\", function () {\n        pm.expect(data.items).to.be.an(\"array\");\n    });\n\n    console.log(\"Available dishes:\", data.items);\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/restaurants/4/dishes",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "restaurants",
+            "4",
+            "dishes"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-01 — Dish Rating — No Ratings",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-01: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"TC-01: Correct dish ID\", function () {\n        pm.expect(data.dishId).to.equal(257);\n    });\n\n    pm.test(\"TC-01: No personal rating\", function () {\n        pm.expect(data.value).to.equal(null);\n    });\n\n    pm.test(\"TC-01: No average rating\", function () {\n        pm.expect(data.averageRating).to.equal(null);\n    });\n\n    pm.test(\"TC-01: Rating count = 0\", function () {\n        pm.expect(data.ratingCount).to.equal(0);\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-02 — Dish Rating — Minimum Value 1",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-02: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"TC-02: Correct dish ID\", function () {\n        pm.expect(data.dishId).to.equal(257);\n    });\n\n    pm.test(\"TC-02: Minimum rating accepted\", function () {\n        pm.expect(data.value).to.equal(1);\n    });\n\n    pm.test(\"TC-02: Average rating = 1\", function () {\n        pm.expect(data.averageRating).to.equal(1);\n    });\n\n    pm.test(\"TC-02: Rating count = 1\", function () {\n        pm.expect(data.ratingCount).to.equal(1);\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"value\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-03 — Dish Rating — Maximum Value 5",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-03: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"TC-03: Correct dish ID\", function () {\n        pm.expect(data.dishId).to.equal(257);\n    });\n\n    pm.test(\"TC-03: Maximum rating accepted\", function () {\n        pm.expect(data.value).to.equal(5);\n    });\n\n    pm.test(\"TC-03: Average rating = 5\", function () {\n        pm.expect(data.averageRating).to.equal(5);\n    });\n\n    pm.test(\"TC-03: Rating count unchanged\", function () {\n        pm.expect(data.ratingCount).to.equal(1);\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"value\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-04 — Dish Rating — Invalid Value 0",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-04: HTTP Status = 400\", function () {\n    pm.response.to.have.status(400);\n});\n\npm.test(\"TC-04: Invalid rating rejected\", function () {\n    pm.expect(pm.response.code).to.not.be.within(200, 299);\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"value\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-05 — Dish Rating — Invalid Value 6",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-05: HTTP Status = 400\", function () {\n    pm.response.to.have.status(400);\n});\n\npm.test(\"TC-05: Invalid rating rejected\", function () {\n    pm.expect(pm.response.code).to.not.be.within(200, 299);\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"value\": 6\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-06 — Dish Rating — Negative Value",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-06: HTTP Status = 400\", function () {\n    pm.response.to.have.status(400);\n});\n\npm.test(\"TC-06: Negative rating rejected\", function () {\n    pm.expect(pm.response.code).to.not.be.within(200, 299);\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"value\": -1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-07 — Dish Rating — Fractional Value",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-07: HTTP Status = 400\", function () {\n    pm.response.to.have.status(400);\n});\n\npm.test(\"TC-07: Fractional rating rejected\", function () {\n    pm.expect(pm.response.code).to.equal(400);\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"value\": 3.5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-08 — Dish Rating — Missing Value",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-08: HTTP Status = 400\", function () {\n    pm.response.to.have.status(400);\n});\n\npm.test(\"TC-08: Missing rating rejected\", function () {\n    pm.expect(pm.response.code).to.equal(400);\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-09 — Dish Rating — Preserved After Invalid Requests",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-09: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"TC-09: Correct dish ID\", function () {\n        pm.expect(data.dishId).to.equal(257);\n    });\n\n    pm.test(\"TC-09: Personal rating preserved\", function () {\n        pm.expect(data.value).to.equal(5);\n    });\n\n    pm.test(\"TC-09: Average rating preserved\", function () {\n        pm.expect(data.averageRating).to.equal(5);\n    });\n\n    pm.test(\"TC-09: Rating count preserved\", function () {\n        pm.expect(data.ratingCount).to.equal(1);\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-10 — Dish Rating — Repeat Same Rating",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-10: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"TC-10: Correct dish ID\", function () {\n        pm.expect(data.dishId).to.equal(257);\n    });\n\n    pm.test(\"TC-10: Rating remains 5\", function () {\n        pm.expect(data.value).to.equal(5);\n    });\n\n    pm.test(\"TC-10: Average remains 5\", function () {\n        pm.expect(data.averageRating).to.equal(5);\n    });\n\n    pm.test(\"TC-10: No duplicate rating created\", function () {\n        pm.expect(data.ratingCount).to.equal(1);\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"value\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-11 — Dish Rating — Second User Baseline",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa41_second_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-12 — Dish Rating — Second User Rating",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-12: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"TC-12: Correct dish ID\", function () {\n        pm.expect(data.dishId).to.equal(257);\n    });\n\n    pm.test(\"TC-12: Second user rating = 3\", function () {\n        pm.expect(data.value).to.equal(3);\n    });\n\n    pm.test(\"TC-12: Average rating = 4\", function () {\n        pm.expect(data.averageRating).to.equal(4);\n    });\n\n    pm.test(\"TC-12: Rating count = 2\", function () {\n        pm.expect(data.ratingCount).to.equal(2);\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa41_second_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"value\": 3\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-13 — Dish Rating — Update Own Rating",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-13: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"TC-13: Correct dish ID\", function () {\n        pm.expect(data.dishId).to.equal(257);\n    });\n\n    pm.test(\"TC-13: Personal rating updated to 1\", function () {\n        pm.expect(data.value).to.equal(1);\n    });\n\n    pm.test(\"TC-13: Average rating updated to 2\", function () {\n        pm.expect(data.averageRating).to.equal(2);\n    });\n\n    pm.test(\"TC-13: Rating count remains 2\", function () {\n        pm.expect(data.ratingCount).to.equal(2);\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"value\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-14 — Dish Rating — Second User Rating Unchanged",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-14: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"TC-14: Second user rating unchanged\", function () {\n        pm.expect(data.value).to.equal(3);\n    });\n\n    pm.test(\"TC-14: Average rating remains 2\", function () {\n        pm.expect(data.averageRating).to.equal(2);\n    });\n\n    pm.test(\"TC-14: Rating count remains 2\", function () {\n        pm.expect(data.ratingCount).to.equal(2);\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa41_second_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-15A — Concurrent Rating — User 55",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-15A: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"TC-15A: Correct dish ID\", function () {\n        pm.expect(data.dishId).to.equal(257);\n    });\n\n    pm.test(\"TC-15A: Personal rating = 2\", function () {\n        pm.expect(data.value).to.equal(2);\n    });\n\n    pm.test(\"TC-15A: Rating count = 2\", function () {\n        pm.expect(data.ratingCount).to.equal(2);\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"value\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-15B — Concurrent Rating — User 72",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-15B: HTTP Status = 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const data = pm.response.json();\n\n    pm.test(\"TC-15B: Correct dish ID\", function () {\n        pm.expect(data.dishId).to.equal(257);\n    });\n\n    pm.test(\"TC-15B: Personal rating = 4\", function () {\n        pm.expect(data.value).to.equal(4);\n    });\n\n    pm.test(\"TC-15B: Rating count = 2\", function () {\n        pm.expect(data.ratingCount).to.equal(2);\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa41_second_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"value\": 4\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "New Request",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-16 — Guest Rating Forbidden",
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"value\": 3\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "New Request",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/dishes/257/rating",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "dishes",
+            "257",
+            "rating"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}
