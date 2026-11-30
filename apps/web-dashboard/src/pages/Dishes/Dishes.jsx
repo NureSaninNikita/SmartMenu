@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import DishCard from '../../components/DishCard/DishCard';
+import ActiveFilters from '../../components/ActiveFilters/ActiveFilters';
 import restaurantsService, {
   isRestaurantOpenNow,
 } from '../../services/restaurantsService';
@@ -34,6 +35,11 @@ const RATING_OPTIONS = [
   { id: '4', label: '4 і вище' },
   { id: '3', label: '3 і вище' },
   { id: '', label: 'Будь-який' },
+];
+
+const FILTER_PARAMS = [
+  'category', 'cuisine', 'diet', 'minRating', 'distance',
+  'restaurantId', 'ingredientIds', 'minPrice', 'maxPrice', 'openNow', 'availableOnly',
 ];
 
 function parsePositiveIds(values) {
@@ -286,18 +292,45 @@ function Dishes() {
     sortBy,
   ]);
 
-  const activeFiltersCount =
-    (query.trim() ? 1 : 0) +
-    selectedCategories.length +
-    selectedCuisines.length +
-    (dietType !== 'all' ? 1 : 0) +
-    (minRatingParam ? 1 : 0) +
-    selectedRestaurantIds.length +
-    selectedIngredientIds.length +
-    (minPriceParam !== '' ? 1 : 0) +
-    (maxPriceParam !== '' ? 1 : 0) +
-    (restaurantOpenOnly ? 1 : 0) +
-    (availableOnly ? 1 : 0);
+  // Derive chips from URL state so sidebar controls, reloads and history stay in sync.
+  const activeFilters = [];
+  function addFilter(key, value, label) {
+    activeFilters.push({ id: `${key}:${value}`, key, value: String(value), label });
+  }
+  selectedCategories.forEach((value) => addFilter('category', value, `Тип: ${value}`));
+  selectedCuisines.forEach((value) => addFilter('cuisine', value, `Кухня: ${value}`));
+  if (dietType !== 'all') {
+    addFilter('diet', dietType, `Раціон: ${DIET_OPTIONS.find((option) => option.id === dietType)?.label || dietType}`);
+  }
+  if (minRatingParam) addFilter('minRating', minRatingParam, `Рейтинг: від ${minRatingParam}`);
+  if (searchParams.get('distance')) addFilter('distance', maxDistanceParam, `Відстань: до ${maxDistanceParam} км`);
+  selectedRestaurantIds.forEach((id) => {
+    addFilter('restaurantId', id, `Ресторан: ${restaurantMap.get(id)?.name || `№${id}`}`);
+  });
+  selectedIngredientIds.forEach((id) => {
+    addFilter('ingredientIds', id, `Інгредієнт: ${ingredients.find((item) => Number(item.id) === id)?.name || `№${id}`}`);
+  });
+  if (minPriceParam !== '' || maxPriceParam !== '') {
+    const priceLabel = minPriceParam !== '' && maxPriceParam !== ''
+      ? `${minPriceParam}–${maxPriceParam}`
+      : minPriceParam !== '' ? `від ${minPriceParam}` : `до ${maxPriceParam}`;
+    activeFilters.push({ id: 'price', keys: ['minPrice', 'maxPrice'], label: `Ціна: ${priceLabel} ₴` });
+  }
+  if (restaurantOpenOnly) addFilter('openNow', 'true', 'Ресторан відкритий зараз');
+  if (availableOnly) addFilter('availableOnly', 'true', 'Страва доступна зараз');
+  const activeFiltersCount = activeFilters.length;
+
+  function removeFilter(filter) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      if (filter.keys) {
+        filter.keys.forEach((key) => next.delete(key));
+      } else {
+        next.delete(filter.key, filter.value);
+      }
+      return next;
+    }, { replace: true, preventScrollReset: true });
+  }
 
   function updateParam(key, value) {
     setSearchParams((current) => {
@@ -329,14 +362,11 @@ function Dishes() {
   }
 
   function resetFilters() {
-    setDebouncedQuery('');
     setSearchParams((current) => {
-      const next = new URLSearchParams();
-      if (current.get('view') === 'list') {
-        next.set('view', 'list');
-      }
+      const next = new URLSearchParams(current);
+      FILTER_PARAMS.forEach((key) => next.delete(key));
       return next;
-    }, { replace: true });
+    }, { replace: true, preventScrollReset: true });
   }
 
   const visibleRestaurants = restaurants.filter((restaurant) =>
@@ -426,6 +456,8 @@ function Dishes() {
           </button>
         </div>
       </div>
+
+      <ActiveFilters filters={activeFilters} onRemove={removeFilter} onReset={resetFilters} />
 
       <div className="dishes-layout">
         <aside className="dishes-sidebar" aria-label="Фільтри страв">
