@@ -1,0 +1,449 @@
+{
+  "info": {
+    "_postman_id": "1c29ef91-f18b-4400-98e7-ca1227a8890e",
+    "name": "SmartMenu — Sprint 2 — QA Menu Categories",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60041117",
+    "_collection_link": "https://go.postman.co/collection/60041117-1c29ef91-f18b-4400-98e7-ca1227a8890e?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "QA — Setup  Get Categories",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const categories = pm.response.json();\n\npm.test(\"Status code is 200\", function () {\n    pm.response.to.have.status(200);\n});\n\npm.test(\"Response is an array\", function () {\n    pm.expect(categories).to.be.an(\"array\");\n});\n\npm.test(\"Categories belong to selected restaurant\", function () {\n    const restaurantId = Number(\n        pm.environment.get(\"qa_restaurant_id\")\n    );\n\n    categories.forEach(category => {\n        pm.expect(category.restaurantId).to.eql(restaurantId);\n    });\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_restaurant_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/admin/restaurants/{{qa_restaurant_id}}/categories?includeInactive=false",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "admin",
+            "restaurants",
+            "{{qa_restaurant_id}}",
+            "categories"
+          ],
+          "query": [
+            {
+              "key": "includeInactive",
+              "value": "false"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-05 — Category — Foreign Restaurant Forbidden",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 403\", function () {\n    pm.response.to.have.status(403);\n});\n\npm.test(\"Foreign restaurant categories are not disclosed\", function () {\n    const responseBody = pm.response.text().trim();\n    pm.expect(responseBody).to.equal(\"\");\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_restaurant_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/admin/restaurants/1/categories",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "admin",
+            "restaurants",
+            "1",
+            "categories"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-01 — Category — Successful Creation",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 201\", function () {\n    pm.response.to.have.status(201);\n});\n\nif (pm.response.code === 201) {\n    const category = pm.response.json();\n\n    pm.test(\"Category belongs to selected restaurant\", function () {\n        pm.expect(category.restaurantId).to.eql(\n            Number(pm.environment.get(\"qa_restaurant_id\"))\n        );\n    });\n\n    pm.test(\"Category name is correct\", function () {\n        pm.expect(category.name).to.eql(\n            \"QA Sprint 2 — Категорія тестова 30.11.2026\"\n        );\n    });\n\n    pm.test(\"Category is active\", function () {\n        pm.expect(category.isActive).to.eql(true);\n    });\n\n    pm.test(\"Category has a sort order\", function () {\n        pm.expect(category.sortOrder).to.be.a(\"number\");\n    });\n\n    pm.environment.set(\n        \"qa_created_category_id\",\n        category.id\n    );\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_restaurant_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"name\": \"QA Sprint 2 — Категорія тестова 30.11.2026\",\n    \"description\": \"Тестова категорія для перевірки створення, редагування та порядку.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/admin/restaurants/{{qa_restaurant_id}}/categories",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "admin",
+            "restaurants",
+            "{{qa_restaurant_id}}",
+            "categories"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-02 — Category — Successful Rename",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {\n    pm.response.to.have.status(200);\n});\n\nif (pm.response.code === 200) {\n    const category = pm.response.json();\n\n    pm.test(\"Category ID is unchanged\", function () {\n        pm.expect(category.id).to.eql(\n            Number(pm.environment.get(\"qa_created_category_id\"))\n        );\n    });\n\n    pm.test(\"Category name was updated\", function () {\n        pm.expect(category.name).to.eql(\n            \"QA Sprint 2 — Категорія перейменована 30.11.2026\"\n        );\n    });\n\n    pm.test(\"Restaurant ID is unchanged\", function () {\n        pm.expect(category.restaurantId).to.eql(\n            Number(pm.environment.get(\"qa_restaurant_id\"))\n        );\n    });\n\n    pm.test(\"Category remains active\", function () {\n        pm.expect(category.isActive).to.eql(true);\n    });\n}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_restaurant_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"name\": \"QA Sprint 2 — Категорія перейменована 30.11.2026\",\n    \"description\": \"Категорія після перевірки успішного перейменування.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/admin/restaurants/{{qa_restaurant_id}}/categories/{{qa_created_category_id}}",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "admin",
+            "restaurants",
+            "{{qa_restaurant_id}}",
+            "categories",
+            "{{qa_created_category_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-03 — Category — Successful Reorder",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "\nconst categories = pm.response.json();\nconst expectedIds = [40, 29, 39];\n\npm.test(\"Status code is 200\", function () {\n    pm.response.to.have.status(200);\n});\n\npm.test(\"Response is an array\", function () {\n    pm.expect(categories).to.be.an(\"array\");\n});\n\npm.test(\"Categories are in requested order\", function () {\n    pm.expect(categories.map(c => c.id)).to.eql(expectedIds);\n});\n\npm.test(\"Sort order is sequential\", function () {\n    categories.forEach((category, index) => {\n        pm.expect(category.sortOrder).to.eql(index + 1);\n    });\n});\n\npm.test(\"All categories belong to selected restaurant\", function () {\n    const restaurantId = Number(\n        pm.environment.get(\"qa_restaurant_id\")\n    );\n\n    categories.forEach(category => {\n        pm.expect(category.restaurantId).to.eql(restaurantId);\n    });\n});\n\npm.test(\"All categories remain active\", function () {\n    categories.forEach(category => {\n        pm.expect(category.isActive).to.eql(true);\n    });\n});\n"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_restaurant_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "\n{\n    \"categoryIds\": [40, 29, 39]\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/admin/restaurants/{{qa_restaurant_id}}/categories/order",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "admin",
+            "restaurants",
+            "{{qa_restaurant_id}}",
+            "categories",
+            "order"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "QA — Restore Category Order",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_restaurant_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"categoryIds\": [29, 39, 40]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/admin/restaurants/{{qa_restaurant_id}}/categories/order",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "admin",
+            "restaurants",
+            "{{qa_restaurant_id}}",
+            "categories",
+            "order"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-04 — Category — Empty Name",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();\n\npm.test(\"Status code is 400\", function () {\n    pm.response.to.have.status(400);\n});\n\npm.test(\"Validation error for empty category name\", function () {\n    pm.expect(data.errors).to.have.property(\"Name\");\n});\n\npm.test(\"Correct validation message\", function () {\n    pm.expect(data.errors.Name).to.include(\n        \"Вкажіть назву категорії.\"\n    );\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_restaurant_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"name\": \"\",\n    \"description\": \"QA Sprint 2 — перевірка порожньої назви категорії.\",\n    \"sortOrder\": 4\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/admin/restaurants/{{qa_restaurant_id}}/categories",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "admin",
+            "restaurants",
+            "{{qa_restaurant_id}}",
+            "categories"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC-06 — Category — Cannot Delete Category With Dishes",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();\n\npm.test(\"Status code is 409\", function () {\n    pm.response.to.have.status(409);\n});\n\npm.test(\"Category with dishes cannot be deleted\", function () {\n    pm.expect(data.title).to.eql(\n        \"Категорію зі стравами видалити не можна.\"\n    );\n});\n\npm.test(\"Response status is 409\", function () {\n    pm.expect(data.status).to.eql(409);\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_restaurant_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/admin/restaurants/{{qa_restaurant_id}}/categories/29",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "admin",
+            "restaurants",
+            "{{qa_restaurant_id}}",
+            "categories",
+            "29"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "GET — Find Dishes By Restaurant",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qa_restaurant_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://smartmenu-back.up.railway.app/admin/restaurants/{{qa_restaurant_id}}/dishes",
+          "protocol": "https",
+          "host": [
+            "smartmenu-back",
+            "up",
+            "railway",
+            "app"
+          ],
+          "path": [
+            "admin",
+            "restaurants",
+            "{{qa_restaurant_id}}",
+            "dishes"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}
