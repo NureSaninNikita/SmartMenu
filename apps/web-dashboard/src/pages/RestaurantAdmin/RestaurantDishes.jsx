@@ -772,15 +772,7 @@ function RestaurantDishes({ session }) {
 
   return (
     <main className="admin-page restaurant-dishes">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">Керування закладом</p>
-          <h1>Страви</h1>
-          <p className="admin-page__intro">
-            Створення та редагування страв вашого меню.
-          </p>
-        </div>
-      </header>
+
 
       {restaurantId == null ? (
         <p className="admin-message">
