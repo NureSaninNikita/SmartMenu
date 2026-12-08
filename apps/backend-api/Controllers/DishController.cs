@@ -39,8 +39,8 @@ public sealed class DishController(SmartMenuDbContext db) : ControllerBase
             .Include(x => x.Photos)
             .Include(x => x.DishIngredients).ThenInclude(x => x.Ingredient)
             .SingleOrDefaultAsync(x => x.DishId == id &&
-                x.Status != DishStatuses.Archived &&
-                x.Restaurant.Status == RestaurantStatuses.Active,
+                x.Restaurant.Status == RestaurantStatuses.Active &&
+                (x.Category.IsActive || x.Status == DishStatuses.Archived),
                 cancellationToken);
 
         if (dish is null)

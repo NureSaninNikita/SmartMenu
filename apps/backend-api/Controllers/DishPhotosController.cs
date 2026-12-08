@@ -198,9 +198,9 @@ public sealed class DishMediaController(SmartMenuDbContext db, PhotoStorage stor
         var path = PhotoStorage.PublicPath(key);
         var exists = await db.DishPhotos.AsNoTracking().AnyAsync(x =>
             x.DishId == dishId && x.ImageUrl == path &&
-            x.Dish.Status != DishStatuses.Archived &&
             x.Dish.Restaurant.Status == RestaurantStatuses.Active &&
-            x.Dish.Category.IsActive, cancellationToken);
+            (x.Dish.Category.IsActive || x.Dish.Status == DishStatuses.Archived),
+            cancellationToken);
         if (!exists) return NotFound();
         if (!storage.IsConfigured)
             return StatusCode(StatusCodes.Status503ServiceUnavailable,
