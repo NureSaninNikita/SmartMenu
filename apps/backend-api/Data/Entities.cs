@@ -23,6 +23,12 @@ public static class ReviewStatuses
     public const string Removed = "Removed";
 }
 
+public static class RecommendationKinds
+{
+    public const string Base = "Base";
+    public const string Personal = "Personal";
+}
+
 public sealed class AppUser
 {
     public int UserId { get; set; }
@@ -157,10 +163,59 @@ public sealed class Review
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? EditedAt { get; set; }
+    public DateTime? AuthorDeletedAt { get; set; }
     public int UserId { get; set; }
     public AppUser User { get; set; } = null!;
     public int? DishId { get; set; }
     public Dish? Dish { get; set; }
     public int? RestaurantId { get; set; }
     public Restaurant? Restaurant { get; set; }
+}
+
+public sealed class RecommendationImpression
+{
+    public int ImpressionId { get; set; }
+    public Guid ClientEventId { get; set; }
+    public string Kind { get; set; } = RecommendationKinds.Base;
+    public DateTime ShownAt { get; set; }
+    public int DishId { get; set; }
+    public Dish Dish { get; set; } = null!;
+    public int? UserId { get; set; }
+    public AppUser? User { get; set; }
+}
+
+public sealed class RecommendationClick
+{
+    public int ClickId { get; set; }
+    public DateTime ClickedAt { get; set; }
+    public int ImpressionId { get; set; }
+    public RecommendationImpression Impression { get; set; } = null!;
+}
+
+public sealed class ReviewModerationEvent
+{
+    public int ReviewModerationEventId { get; set; }
+    public required string Action { get; set; }
+    public required string PreviousStatus { get; set; }
+    public required string NewStatus { get; set; }
+    public string? Reason { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public int ReviewId { get; set; }
+    public Review Review { get; set; } = null!;
+    public int ModeratorUserId { get; set; }
+    public AppUser ModeratorUser { get; set; } = null!;
+}
+
+public sealed class RestaurantModerationEvent
+{
+    public int RestaurantModerationEventId { get; set; }
+    public required string Action { get; set; }
+    public required string PreviousStatus { get; set; }
+    public required string NewStatus { get; set; }
+    public string? Reason { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public int RestaurantId { get; set; }
+    public Restaurant Restaurant { get; set; } = null!;
+    public int ModeratorUserId { get; set; }
+    public AppUser ModeratorUser { get; set; } = null!;
 }

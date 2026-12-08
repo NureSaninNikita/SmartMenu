@@ -16,6 +16,10 @@ public sealed class SmartMenuDbContext(DbContextOptions<SmartMenuDbContext> opti
     public DbSet<DishIngredient> DishIngredients => Set<DishIngredient>();
     public DbSet<DishRating> DishRatings => Set<DishRating>();
     public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<RecommendationImpression> RecommendationImpressions => Set<RecommendationImpression>();
+    public DbSet<RecommendationClick> RecommendationClicks => Set<RecommendationClick>();
+    public DbSet<ReviewModerationEvent> ReviewModerationEvents => Set<ReviewModerationEvent>();
+    public DbSet<RestaurantModerationEvent> RestaurantModerationEvents => Set<RestaurantModerationEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -54,6 +58,7 @@ public sealed class SmartMenuDbContext(DbContextOptions<SmartMenuDbContext> opti
             entity.Property(x => x.Email).HasMaxLength(320);
             entity.Property(x => x.LogoUrl).HasMaxLength(2048);
             entity.Property(x => x.Status).HasMaxLength(20);
+            entity.HasIndex(x => new { x.Status, x.City });
             entity.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_restaurant_name_address", "LEN(TRIM([name])) > 0 AND LEN(TRIM([address])) > 0");
@@ -141,6 +146,9 @@ public sealed class SmartMenuDbContext(DbContextOptions<SmartMenuDbContext> opti
             entity.HasKey(x => x.RatingId);
             entity.HasIndex(x => new { x.UserId, x.DishId }).IsUnique();
             entity.HasIndex(x => new { x.DishId, x.DeletedAt });
+            entity.HasIndex(x => new { x.DishId, x.CreatedAt })
+                .HasFilter("[deleted_at] IS NULL")
+                .IncludeProperties(x => x.Value);
             entity.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(x => x.Dish).WithMany().HasForeignKey(x => x.DishId).OnDelete(DeleteBehavior.Restrict);
             entity.ToTable(t => t.HasCheckConstraint("CK_dish_rating_value", "[value] BETWEEN 1 AND 5"));
@@ -159,6 +167,61 @@ public sealed class SmartMenuDbContext(DbContextOptions<SmartMenuDbContext> opti
                 t.HasCheckConstraint("CK_review_target", "([dish_id] IS NOT NULL AND [restaurant_id] IS NULL) OR ([dish_id] IS NULL AND [restaurant_id] IS NOT NULL)");
                 t.HasCheckConstraint("CK_review_text", "LEN(TRIM([text])) > 0");
                 t.HasCheckConstraint("CK_review_status", "[status] IN ('Published', 'Hidden', 'Removed')");
+                t.HasCheckConstraint("CK_review_author_deleted_status", "[author_deleted_at] IS NULL OR [status] = 'Removed'");
+            });
+        });
+
+        modelBuilder.Entity<RecommendationImpression>(entity =>
+        {
+            entity.HasKey(x => x.ImpressionId);
+            entity.Property(x => x.Kind).HasMaxLength(20);
+            entity.HasIndex(x => x.ClientEventId).IsUnique();
+            entity.HasIndex(x => new { x.DishId, x.ShownAt });
+            entity.HasOne(x => x.Dish).WithMany().HasForeignKey(x => x.DishId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(t => t.HasCheckConstraint("CK_recommendation_impression_kind", "[kind] IN ('Base', 'Personal')"));
+        });
+
+        modelBuilder.Entity<RecommendationClick>(entity =>
+        {
+            entity.HasKey(x => x.ClickId);
+            entity.HasIndex(x => x.ImpressionId).IsUnique();
+            entity.HasOne(x => x.Impression).WithMany().HasForeignKey(x => x.ImpressionId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ReviewModerationEvent>(entity =>
+        {
+            entity.HasKey(x => x.ReviewModerationEventId);
+            entity.Property(x => x.Action).HasMaxLength(20);
+            entity.Property(x => x.PreviousStatus).HasMaxLength(20);
+            entity.Property(x => x.NewStatus).HasMaxLength(20);
+            entity.Property(x => x.Reason).HasMaxLength(1000);
+            entity.HasIndex(x => new { x.ReviewId, x.CreatedAt });
+            entity.HasOne(x => x.Review).WithMany().HasForeignKey(x => x.ReviewId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.ModeratorUser).WithMany().HasForeignKey(x => x.ModeratorUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_review_moderation_event_action", "([action] = 'Hide' AND [new_status] = 'Hidden') OR ([action] = 'Restore' AND [new_status] = 'Published') OR ([action] = 'Remove' AND [new_status] = 'Removed')");
+                t.HasCheckConstraint("CK_review_moderation_event_status", "[previous_status] IN ('Published', 'Hidden', 'Removed')");
+                t.HasCheckConstraint("CK_review_moderation_event_reason", "[action] = 'Restore' OR ([reason] IS NOT NULL AND LEN(TRIM([reason])) > 0)");
+            });
+        });
+
+        modelBuilder.Entity<RestaurantModerationEvent>(entity =>
+        {
+            entity.HasKey(x => x.RestaurantModerationEventId);
+            entity.Property(x => x.Action).HasMaxLength(20);
+            entity.Property(x => x.PreviousStatus).HasMaxLength(20);
+            entity.Property(x => x.NewStatus).HasMaxLength(20);
+            entity.Property(x => x.Reason).HasMaxLength(1000);
+            entity.HasIndex(x => new { x.RestaurantId, x.CreatedAt });
+            entity.HasOne(x => x.Restaurant).WithMany().HasForeignKey(x => x.RestaurantId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.ModeratorUser).WithMany().HasForeignKey(x => x.ModeratorUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_restaurant_moderation_event_action", "([action] = 'Publish' AND [new_status] = 'Active') OR ([action] = 'ReturnToPending' AND [new_status] = 'Pending') OR ([action] = 'Deactivate' AND [new_status] = 'Inactive')");
+                t.HasCheckConstraint("CK_restaurant_moderation_event_status", "[previous_status] IN ('Pending', 'Active', 'Inactive')");
+                t.HasCheckConstraint("CK_restaurant_moderation_event_reason", "[action] = 'Publish' OR ([reason] IS NOT NULL AND LEN(TRIM([reason])) > 0)");
             });
         });
 

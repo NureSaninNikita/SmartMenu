@@ -113,10 +113,12 @@ public sealed class ReviewsController(SmartMenuDbContext db) : ControllerBase
             x.ReviewId == id, cancellationToken);
         if (review is null) return NotFound();
         if (review.UserId != int.Parse(User.FindFirstValue("sub")!)) return Forbid();
-        if (review.Status != ReviewStatuses.Removed)
+        if (review.AuthorDeletedAt is null)
         {
+            var now = DateTime.UtcNow;
             review.Status = ReviewStatuses.Removed;
-            review.UpdatedAt = DateTime.UtcNow;
+            review.AuthorDeletedAt = now;
+            review.UpdatedAt = now;
             await db.SaveChangesAsync(cancellationToken);
         }
         return NoContent();
