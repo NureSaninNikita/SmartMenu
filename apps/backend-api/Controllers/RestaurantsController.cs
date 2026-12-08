@@ -54,6 +54,52 @@ public sealed class RestaurantsController(SmartMenuDbContext db) : ControllerBas
         }
         return Ok(RestaurantResponse.From(restaurant));
     }
+
+    [HttpGet("{id:int}/menu")]
+    [ResponseCache(NoStore = true)]
+    public async Task<ActionResult<RestaurantMenuResponse>> GetMenu(
+        int id, CancellationToken cancellationToken)
+    {
+        var restaurant = await db.Restaurants.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.RestaurantId == id, cancellationToken);
+        if (restaurant is null) return NotFound();
+        if (restaurant.Status != RestaurantStatuses.Active)
+            return StatusCode(StatusCodes.Status410Gone, new ProblemDetails
+            {
+                Status = StatusCodes.Status410Gone,
+                Title = "Заклад наразі недоступний."
+            });
+
+        var categories = await db.MenuCategories.AsNoTracking()
+            .Where(x => x.RestaurantId == id && x.IsActive)
+            .OrderBy(x => x.SortOrder)
+            .ThenBy(x => x.CategoryId)
+            .Select(x => new { x.CategoryId, x.Name, x.Description, x.SortOrder })
+            .ToListAsync(cancellationToken);
+        var dishes = await db.Dishes.AsNoTracking()
+            .Where(x => x.RestaurantId == id && x.Category.IsActive &&
+                x.Status != DishStatuses.Archived)
+            .OrderBy(x => x.CategoryId)
+            .ThenBy(x => x.Name)
+            .ThenBy(x => x.DishId)
+            .Select(x => new
+            {
+                x.CategoryId,
+                Item = new RestaurantMenuDishResponse(
+                    x.DishId, x.Name, x.Description, x.Price, "UAH", x.Status,
+                    x.Photos.OrderBy(photo => photo.Position)
+                        .Select(photo => photo.ImageUrl)
+                        .FirstOrDefault())
+            })
+            .ToListAsync(cancellationToken);
+        var dishesByCategory = dishes.ToLookup(x => x.CategoryId, x => x.Item);
+
+        return Ok(new RestaurantMenuResponse(
+            RestaurantResponse.From(restaurant),
+            categories.Select(x => new RestaurantMenuCategoryResponse(
+                x.CategoryId, x.Name, x.Description, x.SortOrder,
+                dishesByCategory[x.CategoryId].ToArray())).ToArray()));
+    }
 }
 
 [ApiController]
@@ -250,3 +296,23 @@ public sealed record RestaurantResponse(
         restaurant.LogoUrl, restaurant.Status,
         "/restaurants/" + restaurant.RestaurantId);
 }
+
+public sealed record RestaurantMenuResponse(
+    RestaurantResponse Restaurant,
+    IReadOnlyList<RestaurantMenuCategoryResponse> Categories);
+
+public sealed record RestaurantMenuCategoryResponse(
+    int Id,
+    string Name,
+    string? Description,
+    int SortOrder,
+    IReadOnlyList<RestaurantMenuDishResponse> Dishes);
+
+public sealed record RestaurantMenuDishResponse(
+    int Id,
+    string Title,
+    string? Description,
+    decimal Price,
+    string Currency,
+    string Status,
+    string? ImageUrl);
