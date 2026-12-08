@@ -174,11 +174,14 @@ public sealed record AuthUserResponse(
     string LastName,
     string Role,
     bool IsActive,
-    IReadOnlyList<int> RestaurantIds)
+    IReadOnlyList<int> RestaurantIds,
+    string? PhoneNumber,
+    string? AvatarUrl)
 {
     public static AuthUserResponse From(AppUser account, IReadOnlyList<int> restaurantIds) => new(
         account.UserId, account.Email, account.FirstName, account.LastName,
-        account.Role, account.IsActive, restaurantIds);
+        account.Role, account.IsActive, restaurantIds,
+        account.PhoneNumber, account.AvatarUrl);
 }
 
 public sealed record LoginResponse(string Token, DateTime ExpiresAt, AuthUserResponse User);
