@@ -57,6 +57,45 @@ public sealed class ReviewsController(SmartMenuDbContext db) : ControllerBase
     }
 
     [Authorize]
+    [HttpGet("mine/history")]
+    [ResponseCache(NoStore = true)]
+    public async Task<ActionResult<ReviewHistoryPage>> GetHistory(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        if (page < 1 || pageSize is < 1 or > 100 ||
+            page - 1 > int.MaxValue / pageSize)
+            return BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Некоректні параметри сторінки."
+            });
+
+        var userId = int.Parse(User.FindFirstValue("sub")!);
+        var query = db.Reviews.AsNoTracking()
+            .Where(x => x.UserId == userId && x.Status != ReviewStatuses.Removed);
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query
+            .OrderByDescending(x => x.CreatedAt)
+            .ThenByDescending(x => x.ReviewId)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(x => new ReviewHistoryItemResponse(
+                x.ReviewId, x.Text, x.Status, x.CreatedAt, x.EditedAt,
+                x.DishId, x.RestaurantId,
+                x.DishId.HasValue ? x.Dish!.Name : x.Restaurant!.Name,
+                x.DishId.HasValue && x.Dish!.Status == DishStatuses.Archived,
+                db.DishRatings
+                    .Where(rating => rating.DishId == x.DishId &&
+                        rating.UserId == userId && rating.DeletedAt == null)
+                    .Select(rating => (int?)rating.Value)
+                    .FirstOrDefault()))
+            .ToListAsync(cancellationToken);
+        return Ok(new ReviewHistoryPage(items, total, page, pageSize));
+    }
+
+    [Authorize]
     [HttpPost("/dishes/{dishId:int}/reviews")]
     public async Task<ActionResult<ReviewResponse>> CreateForDish(
         int dishId, ReviewTextRequest request, CancellationToken cancellationToken)
@@ -179,3 +218,21 @@ public sealed class ReviewTextRequest : IValidatableObject
             yield return new ValidationResult("Вкажіть текст відгуку.", [nameof(Text)]);
     }
 }
+
+public sealed record ReviewHistoryPage(
+    IReadOnlyList<ReviewHistoryItemResponse> Items,
+    int Total,
+    int Page,
+    int PageSize);
+
+public sealed record ReviewHistoryItemResponse(
+    int Id,
+    string Text,
+    string Status,
+    DateTime CreatedAt,
+    DateTime? EditedAt,
+    int? DishId,
+    int? RestaurantId,
+    string TargetName,
+    bool IsArchived,
+    int? Rating);
