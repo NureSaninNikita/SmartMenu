@@ -123,6 +123,26 @@ public sealed class AdminDishesController(SmartMenuDbContext db) : ControllerBas
         return Ok(AdminDishResponse.From(result!));
     }
 
+    [HttpPatch("{dishId:int}/archive")]
+    public async Task<ActionResult<DishArchiveResponse>> Archive(
+        int restaurantId, int dishId, CancellationToken cancellationToken)
+    {
+        if (!await CanManage(restaurantId, cancellationToken)) return Forbid();
+
+        var dish = await db.Dishes.SingleOrDefaultAsync(x =>
+            x.DishId == dishId && x.RestaurantId == restaurantId,
+            cancellationToken);
+        if (dish is null) return NotFound();
+        if (dish.Status != DishStatuses.Archived)
+        {
+            dish.Status = DishStatuses.Archived;
+            dish.UpdatedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        return Ok(new DishArchiveResponse(dish.DishId, dish.Status, dish.UpdatedAt));
+    }
+
     private Task<bool> CanManage(int restaurantId, CancellationToken cancellationToken) =>
         RestaurantAdminAccess.CanManageAsync(db, User, restaurantId, cancellationToken);
 
@@ -243,3 +263,4 @@ public sealed record AdminDishResponse(
 
 public sealed record DishIngredientResponse(int Id, string Name);
 public sealed record DishPhotoResponse(int Id, string ImageUrl, int Position);
+public sealed record DishArchiveResponse(int Id, string Status, DateTime UpdatedAt);
