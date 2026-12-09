@@ -9,9 +9,11 @@ namespace SmartMenu.Api.Controllers;
 
 [ApiController]
 [Route("reviews")]
-public sealed class ReviewsController(SmartMenuDbContext db) : ControllerBase
+public sealed class ReviewsController(
+    SmartMenuDbContext db, PublicReviewsService publicReviews) : ControllerBase
 {
     [HttpGet("/restaurants/{restaurantId:int}/reviews")]
+    [ResponseCache(NoStore = true)]
     public async Task<ActionResult<IReadOnlyList<ReviewResponse>>> GetRestaurantReviews(
         int restaurantId, CancellationToken cancellationToken)
     {
@@ -27,16 +29,79 @@ public sealed class ReviewsController(SmartMenuDbContext db) : ControllerBase
                 Title = "Заклад наразі недоступний."
             });
 
-        var reviews = await db.Reviews.AsNoTracking()
-            .Where(x => x.RestaurantId == restaurantId &&
-                x.Status == ReviewStatuses.Published)
-            .OrderByDescending(x => x.CreatedAt)
-            .ThenByDescending(x => x.ReviewId)
-            .Select(x => new ReviewResponse(
-                x.ReviewId, x.UserId, x.User.FirstName + " " + x.User.LastName,
-                x.Text, x.CreatedAt, null, x.EditedAt, x.DishId, x.RestaurantId))
-            .ToListAsync(cancellationToken);
+        var viewerUserId = int.TryParse(User.FindFirstValue("sub"), out var idFromToken)
+            ? idFromToken : (int?)null;
+        var reviews = await publicReviews.GetOrderedAsync(
+            null, restaurantId, viewerUserId, cancellationToken);
         return Ok(reviews);
+    }
+
+    [HttpGet("public")]
+    [ResponseCache(NoStore = true)]
+    public async Task<ActionResult<PublicReviewPage>> GetPublicPage(
+        [FromQuery] int? dishId,
+        [FromQuery] int? restaurantId,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        if (dishId.HasValue == restaurantId.HasValue ||
+            dishId is <= 0 || restaurantId is <= 0 ||
+            page < 1 || pageSize is < 1 or > 100 ||
+            page - 1 > int.MaxValue / pageSize)
+            return BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Вкажіть одну страву або заклад і коректну сторінку."
+            });
+
+        if (dishId.HasValue)
+        {
+            var dish = await db.Dishes.AsNoTracking()
+                .Where(x => x.DishId == dishId)
+                .Select(x => new
+                {
+                    x.Status,
+                    CategoryActive = x.Category.IsActive,
+                    RestaurantStatus = x.Restaurant.Status
+                })
+                .SingleOrDefaultAsync(cancellationToken);
+            if (dish is null || dish.RestaurantStatus != RestaurantStatuses.Active ||
+                (!dish.CategoryActive && dish.Status != DishStatuses.Archived))
+                return NotFound(new ProblemDetails
+                {
+                    Status = StatusCodes.Status404NotFound,
+                    Title = "Страву не знайдено."
+                });
+        }
+        else
+        {
+            var status = await db.Restaurants.AsNoTracking()
+                .Where(x => x.RestaurantId == restaurantId)
+                .Select(x => x.Status)
+                .SingleOrDefaultAsync(cancellationToken);
+            if (status is null)
+                return NotFound(new ProblemDetails
+                {
+                    Status = StatusCodes.Status404NotFound,
+                    Title = "Заклад не знайдено."
+                });
+            if (status != RestaurantStatuses.Active)
+                return StatusCode(StatusCodes.Status410Gone, new ProblemDetails
+                {
+                    Status = StatusCodes.Status410Gone,
+                    Title = "Заклад наразі недоступний."
+                });
+        }
+
+        var viewerUserId = int.TryParse(User.FindFirstValue("sub"), out var idFromToken)
+            ? idFromToken : (int?)null;
+        var reviews = await publicReviews.GetOrderedAsync(
+            dishId, restaurantId, viewerUserId, cancellationToken);
+        return Ok(new PublicReviewPage(
+            reviews.Skip((page - 1) * pageSize).Take(pageSize).ToArray(),
+            reviews.Count, page, pageSize,
+            viewerUserId.HasValue ? "Similarity" : "Newest"));
     }
 
     [Authorize]
@@ -218,6 +283,13 @@ public sealed class ReviewTextRequest : IValidatableObject
             yield return new ValidationResult("Вкажіть текст відгуку.", [nameof(Text)]);
     }
 }
+
+public sealed record PublicReviewPage(
+    IReadOnlyList<ReviewResponse> Items,
+    int Total,
+    int Page,
+    int PageSize,
+    string Order);
 
 public sealed record ReviewHistoryPage(
     IReadOnlyList<ReviewHistoryItemResponse> Items,

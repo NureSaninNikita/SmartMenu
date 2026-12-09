@@ -10,6 +10,8 @@ const MAX_REVIEW_LENGTH = 2000;
 function RestaurantReviews({ restaurantId, session, onCountChange, onOpenAuth }) {
   const location = useLocation();
   const [reviews, setReviews] = useState([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [text, setText] = useState('');
@@ -19,10 +21,15 @@ function RestaurantReviews({ restaurantId, session, onCountChange, onOpenAuth })
   const [message, setMessage] = useState('');
 
   const loadReviews = useCallback(async () => {
-    const result = await reviewService.getRestaurantReviews(restaurantId);
-    setReviews(result);
-    if (onCountChange) onCountChange(result.length);
-  }, [restaurantId, onCountChange]);
+    const result = await reviewService.getPublicReviews({ restaurantId, page });
+    if (page > 1 && result.items.length === 0 && result.total > 0) {
+      setPage(Math.max(1, Math.ceil(result.total / 5)));
+      return;
+    }
+    setReviews(result.items);
+    setTotal(result.total);
+    if (onCountChange) onCountChange(result.total);
+  }, [restaurantId, page, onCountChange]);
 
   useEffect(() => {
     let active = true;
@@ -34,10 +41,15 @@ function RestaurantReviews({ restaurantId, session, onCountChange, onOpenAuth })
       setLoadError('');
 
       try {
-        const result = await reviewService.getRestaurantReviews(restaurantId);
+        const result = await reviewService.getPublicReviews({ restaurantId, page });
         if (!active) return;
-        setReviews(result);
-        if (onCountChange) onCountChange(result.length);
+        if (page > 1 && result.items.length === 0 && result.total > 0) {
+          setPage(Math.max(1, Math.ceil(result.total / 5)));
+          return;
+        }
+        setReviews(result.items);
+        setTotal(result.total);
+        if (onCountChange) onCountChange(result.total);
       } catch (failure) {
         if (active) {
           setLoadError(apiErrorMessage(failure, 'Не вдалося завантажити відгуки.'));
@@ -49,7 +61,7 @@ function RestaurantReviews({ restaurantId, session, onCountChange, onOpenAuth })
 
     fetchInitial();
     return () => { active = false; };
-  }, [restaurantId, onCountChange]);
+  }, [restaurantId, page, onCountChange, session?.token]);
 
   async function addReview(event) {
     event.preventDefault();
@@ -79,7 +91,8 @@ function RestaurantReviews({ restaurantId, session, onCountChange, onOpenAuth })
     try {
       await reviewService.createRestaurantReview(restaurantId, trimmed);
       setText('');
-      await loadReviews();
+      if (page === 1) await loadReviews();
+      else setPage(1);
       setMessage('Відгук успішно опубліковано.');
     } catch (failure) {
       setAuthError(failure.response?.status === 401);
@@ -95,6 +108,7 @@ function RestaurantReviews({ restaurantId, session, onCountChange, onOpenAuth })
         <span className="sm-eyebrow">Думки гостей</span>
         <h2>Відгуки про ресторан</h2>
       </div>
+      <p>{session ? 'Спочатку відгуки людей зі схожими смаками.' : 'Спочатку нові відгуки.'}</p>
 
       <div className="feedback-card">
         <form className="feedback-form" onSubmit={addReview} noValidate aria-busy={busy}>
@@ -215,6 +229,9 @@ function RestaurantReviews({ restaurantId, session, onCountChange, onOpenAuth })
                         {review.editedAt && (
                           <span className="feedback-item__edited">змінено</span>
                         )}
+                        {review.tasteMatch != null && (
+                          <span>Збіг смаків: {Math.round(review.tasteMatch * 100)}%</span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -231,6 +248,17 @@ function RestaurantReviews({ restaurantId, session, onCountChange, onOpenAuth })
             );
           })}
         </ul>
+      )}
+      {total > 5 && (
+        <nav aria-label="Сторінки відгуків">
+          <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>
+            Назад
+          </button>
+          <span> Сторінка {page} </span>
+          <button type="button" disabled={page * 5 >= total} onClick={() => setPage(page + 1)}>
+            Далі
+          </button>
+        </nav>
       )}
     </section>
   );

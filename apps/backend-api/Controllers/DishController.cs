@@ -6,7 +6,8 @@ namespace SmartMenu.Api.Controllers;
 
 [ApiController]
 [Route("dishes")]
-public sealed class DishController(SmartMenuDbContext db) : ControllerBase
+public sealed class DishController(
+    SmartMenuDbContext db, PublicReviewsService publicReviews) : ControllerBase
 {
     [HttpGet("random")]
     [ResponseCache(NoStore = true)]
@@ -29,6 +30,7 @@ public sealed class DishController(SmartMenuDbContext db) : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [ResponseCache(NoStore = true)]
     [ProducesResponseType<DishDetailsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<DishDetailsResponse>> GetById(int id, CancellationToken cancellationToken)
@@ -62,35 +64,10 @@ public sealed class DishController(SmartMenuDbContext db) : ControllerBase
             })
             .SingleOrDefaultAsync(cancellationToken);
 
-        var reviews = await db.Reviews.AsNoTracking()
-            .Where(x => x.DishId == id && x.Status == ReviewStatuses.Published)
-            .OrderByDescending(x => x.CreatedAt)
-            .ThenByDescending(x => x.ReviewId)
-            .Select(x => new ReviewResponse(
-                x.ReviewId,
-                x.UserId,
-                x.User.FirstName + " " + x.User.LastName,
-                x.Text,
-                x.CreatedAt,
-                null,
-                x.EditedAt,
-                x.DishId,
-                x.RestaurantId))
-            .ToListAsync(cancellationToken);
-
-        if (reviews.Count > 0)
-        {
-            var authorIds = reviews.Select(x => x.UserId).Distinct().ToArray();
-            var authorRatings = await db.DishRatings.AsNoTracking()
-                .Where(x => x.DishId == id && x.DeletedAt == null && authorIds.Contains(x.UserId))
-                .ToDictionaryAsync(x => x.UserId, x => x.Value, cancellationToken);
-            reviews = reviews.Select(x => x with
-            {
-                Rating = authorRatings.GetValueOrDefault(x.UserId, 0) is var value && value > 0
-                    ? value
-                    : null
-            }).ToList();
-        }
+        var viewerUserId = int.TryParse(User.FindFirst("sub")?.Value, out var idFromToken)
+            ? idFromToken : (int?)null;
+        var reviews = await publicReviews.GetOrderedAsync(
+            id, null, viewerUserId, cancellationToken);
 
         var photos = dish.Photos.OrderBy(x => x.Position).Select(x => x.ImageUrl).ToArray();
         return Ok(new DishDetailsResponse(
@@ -148,4 +125,5 @@ public sealed record ReviewResponse(
     int? Rating,
     DateTime? EditedAt,
     int? DishId,
-    int? RestaurantId);
+    int? RestaurantId,
+    decimal? TasteMatch = null);

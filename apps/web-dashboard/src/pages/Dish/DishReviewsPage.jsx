@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import dishesService from '../../services/dishesService';
+import reviewService from '../../services/reviewService';
 import DishReviewForm from '../../components/Feedback/DishReviewForm';
 import ReviewActions from '../../components/Feedback/ReviewActions';
 import { apiErrorMessage } from '../../services/apiError';
@@ -12,21 +13,35 @@ function DishReviewsPage({ session, onOpenAuth }) {
   const [dish, setDish] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reviewPage, setReviewPage] = useState(null);
+  const [page, setPage] = useState(1);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const loadDish = useCallback(async () => {
-    setDish(await dishesService.getDishById(restaurantId, dishId));
-  }, [restaurantId, dishId]);
+  function refreshReviews() {
+    setLoading(true);
+    setPage(1);
+    setReloadKey((value) => value + 1);
+  }
 
   useEffect(() => {
     let active = true;
-    dishesService.getDishById(restaurantId, dishId)
-      .then((result) => { if (active) setDish(result); })
+    Promise.all([
+      dishesService.getDishById(restaurantId, dishId),
+      reviewService.getPublicReviews({ dishId, page }),
+    ])
+      .then(([dishResult, reviewsResult]) => {
+        if (active) {
+          setDish(dishResult);
+          setReviewPage(reviewsResult);
+          setError('');
+        }
+      })
       .catch((failure) => {
         if (active) setError(apiErrorMessage(failure, 'Не вдалося завантажити відгуки.'));
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [restaurantId, dishId]);
+  }, [restaurantId, dishId, page, reloadKey, session?.token]);
 
   return (
     <main className="dish-page">
@@ -52,11 +67,13 @@ function DishReviewsPage({ session, onOpenAuth }) {
       ) : (
         <>
           <h2 style={{ marginBottom: 20 }}>{dish.title}</h2>
-          <DishReviewForm dishId={dish.id} session={session} onChanged={loadDish} onOpenAuth={onOpenAuth} />
+          <DishReviewForm dishId={dish.id} session={session} onChanged={refreshReviews} onOpenAuth={onOpenAuth} />
 
-          {dish.reviews?.length > 0 ? (
+          <p>{session ? 'Спочатку відгуки людей зі схожими смаками.' : 'Спочатку нові відгуки.'}</p>
+
+          {reviewPage?.items.length > 0 ? (
             <ul className="feedback-list">
-              {dish.reviews.map((review) => {
+              {reviewPage.items.map((review) => {
                 const author = review.authorName?.trim() || 'Гість';
                 const dateIso = review.editedAt || review.createdAt;
                 return (
@@ -75,6 +92,9 @@ function DishReviewsPage({ session, onOpenAuth }) {
                             {review.editedAt && (
                               <span className="feedback-item__edited">змінено</span>
                             )}
+                            {review.tasteMatch != null && (
+                              <span>Збіг смаків: {Math.round(review.tasteMatch * 100)}%</span>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -83,7 +103,7 @@ function DishReviewsPage({ session, onOpenAuth }) {
                       )}
                     </div>
                     <p className="feedback-item__text">{review.text}</p>
-                    <ReviewActions review={review} session={session} onChanged={loadDish} />
+                    <ReviewActions review={review} session={session} onChanged={refreshReviews} />
                   </li>
                 );
               })}
@@ -93,6 +113,21 @@ function DishReviewsPage({ session, onOpenAuth }) {
               <h3>Відгуків поки немає</h3>
               <p>Поділіться своїми враженнями першим.</p>
             </div>
+          )}
+          {reviewPage && reviewPage.total > reviewPage.pageSize && (
+            <nav aria-label="Сторінки відгуків">
+              <button type="button" disabled={page === 1} onClick={() => { setLoading(true); setPage(page - 1); }}>
+                Назад
+              </button>
+              <span> Сторінка {page} </span>
+              <button
+                type="button"
+                disabled={page * reviewPage.pageSize >= reviewPage.total}
+                onClick={() => { setLoading(true); setPage(page + 1); }}
+              >
+                Далі
+              </button>
+            </nav>
           )}
         </>
       )}
