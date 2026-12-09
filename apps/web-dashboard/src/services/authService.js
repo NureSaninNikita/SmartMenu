@@ -12,6 +12,12 @@ async function login(values) {
   return data;
 }
 
+async function loginWithGoogle(idToken) {
+  const { data } = await api.post('/auth/google', { idToken });
+  saveSession(data);
+  return data;
+}
+
 async function getCurrentUser() {
   const { data } = await api.get('/auth/me');
   const session = readSession();
@@ -23,6 +29,6 @@ function logout() {
   clearSession();
 }
 
-const authService = { register, login, getCurrentUser, logout };
+const authService = { register, login, loginWithGoogle, getCurrentUser, logout };
 
 export default authService;
