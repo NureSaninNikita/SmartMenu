@@ -30,13 +30,21 @@ function Dish({ session, onOpenAuth }) {
 
   const [dish, setDish] = useState(null);
   const [relatedDishes, setRelatedDishes] = useState([]);
-  const [recommendations, setRecommendations] = useState(null);
-  const [recommendationError, setRecommendationError] = useState('');
+  const [recommendationState, setRecommendationState] = useState(null);
+  const [recommendationRefresh, setRecommendationRefresh] = useState(0);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [imageFailed, setImageFailed] = useState(false);
   const [prefs, setPrefs] = useState(readPreferences);
+  const sessionToken = session?.token;
+  const recommendationKey = `${restaurantId}:${sessionToken || ''}`;
+  const recommendations = recommendationState?.key === recommendationKey
+    ? recommendationState.data
+    : null;
+  const recommendationError = recommendationState?.key === recommendationKey
+    ? recommendationState.error
+    : '';
 
   useEffect(() => {
     const sync = () => setPrefs(readPreferences());
@@ -47,33 +55,29 @@ function Dish({ session, onOpenAuth }) {
   const refreshDish = useCallback(async () => {
     const result = await dishesService.getDishById(restaurantId, dishId);
     setDish(result);
-    if (session) {
-      try {
-        setRecommendations(await dishesService.getRecommendations(restaurantId));
-        setRecommendationError('');
-      } catch (failure) {
-        setRecommendationError(apiErrorMessage(failure, 'Не вдалося оновити добірку.'));
-      }
-    }
-  }, [restaurantId, dishId, session]);
+    setRecommendationRefresh((value) => value + 1);
+  }, [restaurantId, dishId]);
 
   useEffect(() => {
-    if (!session) return undefined;
+    if (!sessionToken) return undefined;
     let active = true;
     dishesService.getRecommendations(restaurantId)
       .then((result) => {
         if (active) {
-          setRecommendations(result);
-          setRecommendationError('');
+          setRecommendationState({ key: recommendationKey, data: result, error: '' });
         }
       })
       .catch((failure) => {
         if (active) {
-          setRecommendationError(apiErrorMessage(failure, 'Не вдалося завантажити добірку.'));
+          setRecommendationState({
+            key: recommendationKey,
+            data: null,
+            error: apiErrorMessage(failure, 'Не вдалося завантажити добірку.'),
+          });
         }
       });
     return () => { active = false; };
-  }, [restaurantId, session]);
+  }, [restaurantId, sessionToken, recommendationKey, recommendationRefresh]);
 
   useEffect(() => {
     let isActive = true;
