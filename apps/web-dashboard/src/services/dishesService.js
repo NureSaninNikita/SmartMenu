@@ -28,9 +28,23 @@ async function getDishById(restaurantId, dishId) {
   return dish && String(dish.restaurantId) === String(restaurantId) ? dish : null;
 }
 
+async function getRecommendations(restaurantId) {
+  const { data } = await api.get(
+    `/restaurants/${encodeURIComponent(restaurantId)}/recommendations`
+  );
+  return {
+    ...data,
+    items: data.items.map((dish) => ({
+      ...dish,
+      imageUrl: imageUrl(dish.imageUrl),
+    })),
+  };
+}
+
 const dishesService = {
   getRandomDish,
   getDishById,
+  getRecommendations,
 };
 
 export default dishesService;

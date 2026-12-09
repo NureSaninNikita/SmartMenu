@@ -3,13 +3,17 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SmartMenu.Api.Data;
+using SmartMenu.Api.Recommendations;
 
 namespace SmartMenu.Api.Controllers;
 
 [ApiController]
 [Authorize]
 [Route("restaurants/{restaurantId:int}/recommendations")]
-public sealed class RecommendationsController(SmartMenuDbContext db) : ControllerBase
+public sealed class RecommendationsController(
+    SmartMenuDbContext db,
+    TasteSimilarityService similarity,
+    ILogger<RecommendationsController> logger) : ControllerBase
 {
     private const int PersonalizationThreshold = 5;
     private const int RecommendationLimit = 10;
@@ -61,20 +65,44 @@ public sealed class RecommendationsController(SmartMenuDbContext db) : Controlle
                         rating.DeletedAt == null)
                     .Average(rating => (decimal?)rating.Value)
             })
-            .OrderByDescending(x => x.RatingCount)
-            .ThenByDescending(x => x.AverageRating)
-            .ThenBy(x => x.DishId)
-            .Take(RecommendationLimit)
             .ToListAsync(cancellationToken);
 
-        var items = candidates.Select(x => new RecommendationDishResponse(
+        Dictionary<int, decimal> scores = [];
+        if (userRatingCount >= PersonalizationThreshold && candidates.Count > 0)
+        {
+            try
+            {
+                var profile = await similarity.GetProfileAsync(userId, cancellationToken);
+                scores = await similarity.GetDishScoresAsync(
+                    profile.Similarities,
+                    candidates.Select(x => x.DishId).ToArray(),
+                    cancellationToken);
+            }
+            catch (Exception exception) when (
+                exception is not OperationCanceledException &&
+                !cancellationToken.IsCancellationRequested)
+            {
+                logger.LogWarning(exception,
+                    "Personal recommendations failed for user {UserId}", userId);
+            }
+        }
+
+        var ranked = candidates
+            .OrderByDescending(x => scores.ContainsKey(x.DishId))
+            .ThenByDescending(x => scores.GetValueOrDefault(x.DishId))
+            .ThenByDescending(x => x.RatingCount)
+            .ThenByDescending(x => x.AverageRating)
+            .ThenBy(x => x.DishId)
+            .Take(RecommendationLimit);
+        var items = ranked.Select(x => new RecommendationDishResponse(
             x.DishId, x.RestaurantId, x.CategoryId, x.Category,
             x.Name, x.Description, x.Price, "UAH", x.Status, x.ImageUrl,
             x.RatingCount, x.AverageRating.HasValue
                 ? Math.Round(x.AverageRating.Value, 2)
                 : null)).ToArray();
         return Ok(new RecommendationResponse(
-            RecommendationKinds.Base, restaurantId, userRatingCount,
+            scores.Count > 0 ? RecommendationKinds.Personal : RecommendationKinds.Base,
+            restaurantId, userRatingCount,
             PersonalizationThreshold, items));
     }
 }
