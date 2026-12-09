@@ -114,7 +114,7 @@ function App() {
         <Route path="/restaurants/:restaurantId/dishes/:dishId/reviews" element={<DishReviewsPage session={session} onOpenAuth={setAuthModal} />} />
         <Route path="/" element={<Home session={session} onOpenAuth={setAuthModal} />} />
         <Route path="/dishes" element={<Dishes />} />
-        <Route path="/restaurants" element={<Restaurants />} />
+        <Route path="/restaurants" element={<Restaurants session={session} />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/restaurants/:restaurantId/dishes/:dishId" element={<Dish session={session} onOpenAuth={setAuthModal} />} />
