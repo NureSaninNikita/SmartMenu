@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { SmartMenuMark } from '../../components/Header/Header';
 import authService from '../../services/authService';
 import { apiErrorMessage } from '../../services/apiError';
+import GoogleSignIn from './GoogleSignIn';
 import './Login.css';
 
 function EyeIcon({ visible }) {
@@ -38,6 +39,34 @@ function Login({ isModal = false, initialEmail = '', onClose, onSwitchToRegister
     else navigate('/');
   }
 
+  function completeLogin(session) {
+    if (isModal && onClose) {
+      onClose();
+      if (session.user.role === 'SystemAdmin') navigate('/admin');
+      else if (session.user.role === 'RestaurantAdmin') navigate('/restaurant-admin');
+      return;
+    }
+
+    const from = location.state?.from;
+    const pathname = from?.pathname;
+    const canReturn =
+      typeof pathname === 'string' &&
+      pathname.startsWith('/') &&
+      !pathname.startsWith('//') &&
+      pathname !== '/login' &&
+      pathname !== '/register';
+    const defaultDestination =
+      session.user.role === 'SystemAdmin'
+        ? '/admin'
+        : session.user.role === 'RestaurantAdmin'
+          ? '/restaurant-admin'
+          : '/profile';
+    const destination = canReturn
+      ? { pathname, search: from.search || '', hash: from.hash || '' }
+      : defaultDestination;
+    navigate(destination, { replace: true });
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
 
@@ -62,42 +91,22 @@ function Login({ isModal = false, initialEmail = '', onClose, onSwitchToRegister
         email: trimmedEmail,
         password,
       });
-
-      if (isModal && onClose) {
-        onClose();
-        if (session.user.role === 'SystemAdmin') navigate('/admin');
-        else if (session.user.role === 'RestaurantAdmin') navigate('/restaurant-admin');
-        return;
-      }
-
-      const from = location.state?.from;
-      const pathname = from?.pathname;
-
-      const canReturn =
-        typeof pathname === 'string' &&
-        pathname.startsWith('/') &&
-        !pathname.startsWith('//') &&
-        pathname !== '/login' &&
-        pathname !== '/register';
-
-      const defaultDestination =
-        session.user.role === 'SystemAdmin'
-          ? '/admin'
-          : session.user.role === 'RestaurantAdmin'
-            ? '/restaurant-admin'
-            : '/profile';
-
-      const destination = canReturn
-        ? {
-            pathname,
-            search: from.search || '',
-            hash: from.hash || '',
-          }
-        : defaultDestination;
-
-      navigate(destination, { replace: true });
+      completeLogin(session);
     } catch (failure) {
       setError(apiErrorMessage(failure, 'Не вдалося увійти.'));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleGoogleCredential(idToken) {
+    if (submitting) return;
+    setError('');
+    setSubmitting(true);
+    try {
+      completeLogin(await authService.loginWithGoogle(idToken));
+    } catch (failure) {
+      setError(apiErrorMessage(failure, 'Не вдалося увійти через Google.'));
     } finally {
       setSubmitting(false);
     }
@@ -257,6 +266,10 @@ function Login({ isModal = false, initialEmail = '', onClose, onSwitchToRegister
             </button>
           </fieldset>
         </form>
+
+        <div>
+          <GoogleSignIn onCredential={handleGoogleCredential} disabled={submitting} />
+        </div>
 
         <p className="login-card__footer">
           Уперше в SmartMenu?{' '}
