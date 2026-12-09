@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import RestaurantCard from '../../components/RestaurantCard/RestaurantCard';
 import restaurantsService, {
   isRestaurantOpenNow,
@@ -33,7 +33,7 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function Restaurants() {
+function Restaurants({ session }) {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const city = searchParams.get('city')?.trim() || '';
@@ -56,6 +56,10 @@ function Restaurants() {
 
   const [userCoords, setUserCoords] = useState(null);
   const [geoStatus, setGeoStatus] = useState('');
+  const [recommended, setRecommended] = useState(null);
+  const [recommendedPage, setRecommendedPage] = useState(1);
+  const [recommendationLoading, setRecommendationLoading] = useState(false);
+  const [recommendationError, setRecommendationError] = useState('');
 
   useEffect(() => {
     const sync = () => setPrefs(readPreferences());
@@ -130,6 +134,34 @@ function Restaurants() {
     };
   }, [city, reloadKey]);
 
+  useEffect(() => {
+    if (!session || (!city && !userCoords)) return undefined;
+    let active = true;
+
+    async function loadRecommendations() {
+      setRecommendationLoading(true);
+      setRecommendationError('');
+      try {
+        const result = await restaurantsService.getRecommendations({
+          city,
+          latitude: userCoords?.lat,
+          longitude: userCoords?.lon,
+          page: recommendedPage,
+        });
+        if (active) setRecommended(result);
+      } catch (failure) {
+        if (active) {
+          setRecommendationError(apiErrorMessage(failure, 'Не вдалося завантажити добірку закладів.'));
+        }
+      } finally {
+        if (active) setRecommendationLoading(false);
+      }
+    }
+
+    loadRecommendations();
+    return () => { active = false; };
+  }, [city, userCoords, recommendedPage, session]);
+
   function updateParam(key, value) {
     setSearchParams((current) => {
       const next = new URLSearchParams(current);
@@ -159,6 +191,7 @@ function Restaurants() {
           lat: position.coords.latitude,
           lon: position.coords.longitude,
         });
+        setRecommendedPage(1);
         setGeoStatus('Геолокацію визначено.');
         updateParam('sort', 'distance');
       },
@@ -263,7 +296,10 @@ function Restaurants() {
               id="restaurant-city"
               className="restaurants-location-bar__select"
               value={city}
-              onChange={(event) => updateParam('city', event.target.value)}
+              onChange={(event) => {
+                setRecommendedPage(1);
+                updateParam('city', event.target.value);
+              }}
             >
               <option value="">Усі міста</option>
               {allCities.map((cityName) => (
@@ -283,6 +319,45 @@ function Restaurants() {
         >
           ◎ Визначити місцезнаходження
         </button>
+      </section>
+
+      <section aria-label="Рекомендовані заклади">
+        <h2>Рекомендовані заклади</h2>
+        {!session ? (
+          <p>Увійдіть, щоб отримати добірку закладів.</p>
+        ) : !city && !userCoords ? (
+          <p>Оберіть місто або визначте місцезнаходження.</p>
+        ) : recommendationLoading ? (
+          <p role="status">Завантажуємо добірку…</p>
+        ) : recommendationError ? (
+          <p role="alert">{recommendationError}</p>
+        ) : recommended?.items.length > 0 ? (
+          <>
+            <p>{recommended.kind === 'Personal' ? 'Персональна добірка' : 'Базова добірка'}</p>
+            <ul>
+              {recommended.items.map((item) => (
+                <li key={item.restaurant.id}>
+                  <Link to={`/restaurants/${item.restaurant.id}`}>{item.restaurant.name}</Link>
+                  {' · '}Релевантність: {item.relevanceScore}
+                  {item.distanceKm != null && ` · ${item.distanceKm} км`}
+                </li>
+              ))}
+            </ul>
+            {recommended.total > recommended.pageSize && (
+              <nav aria-label="Сторінки рекомендацій закладів">
+                <button type="button" disabled={recommendedPage === 1} onClick={() => setRecommendedPage(recommendedPage - 1)}>
+                  Назад
+                </button>
+                <span> Сторінка {recommendedPage} </span>
+                <button type="button" disabled={recommendedPage * recommended.pageSize >= recommended.total} onClick={() => setRecommendedPage(recommendedPage + 1)}>
+                  Далі
+                </button>
+              </nav>
+            )}
+          </>
+        ) : (
+          <p>У цій місцевості поки немає рекомендованих закладів.</p>
+        )}
       </section>
 
       <section className="restaurants-filter-card" aria-label="Фільтри закладів">
