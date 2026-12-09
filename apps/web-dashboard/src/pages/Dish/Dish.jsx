@@ -30,6 +30,8 @@ function Dish({ session, onOpenAuth }) {
 
   const [dish, setDish] = useState(null);
   const [relatedDishes, setRelatedDishes] = useState([]);
+  const [recommendations, setRecommendations] = useState(null);
+  const [recommendationError, setRecommendationError] = useState('');
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -45,7 +47,33 @@ function Dish({ session, onOpenAuth }) {
   const refreshDish = useCallback(async () => {
     const result = await dishesService.getDishById(restaurantId, dishId);
     setDish(result);
-  }, [restaurantId, dishId]);
+    if (session) {
+      try {
+        setRecommendations(await dishesService.getRecommendations(restaurantId));
+        setRecommendationError('');
+      } catch (failure) {
+        setRecommendationError(apiErrorMessage(failure, 'Не вдалося оновити добірку.'));
+      }
+    }
+  }, [restaurantId, dishId, session]);
+
+  useEffect(() => {
+    if (!session) return undefined;
+    let active = true;
+    dishesService.getRecommendations(restaurantId)
+      .then((result) => {
+        if (active) {
+          setRecommendations(result);
+          setRecommendationError('');
+        }
+      })
+      .catch((failure) => {
+        if (active) {
+          setRecommendationError(apiErrorMessage(failure, 'Не вдалося завантажити добірку.'));
+        }
+      });
+    return () => { active = false; };
+  }, [restaurantId, session]);
 
   useEffect(() => {
     let isActive = true;
@@ -115,6 +143,9 @@ function Dish({ session, onOpenAuth }) {
       : [];
   const currentPhoto = photos[activePhotoIndex] || null;
   const isUnavailable = dish?.status === 'Unavailable';
+  const recommendedDishes = recommendations?.items.filter(
+    (item) => String(item.id) !== String(dish?.id)
+  ) || [];
 
   const hasNutrition = dish && [
     dish.calories,
@@ -441,6 +472,33 @@ function Dish({ session, onOpenAuth }) {
             </div>
           </section>
         </div>
+      )}
+
+      {!isLoading && dish && session && (
+        <section className="dish-related" aria-label="Рекомендовані страви">
+          <h2>Рекомендовані страви</h2>
+          {recommendations && (
+            <p>
+              {recommendations.kind === 'Personal' ? 'Персональна добірка' : 'Базова добірка'}
+              {' · '}Оцінок: {recommendations.userRatingCount}
+            </p>
+          )}
+          {recommendationError && <p role="alert">{recommendationError}</p>}
+          {recommendations && (
+            <ul>
+              {recommendedDishes.map((item) => (
+                <li key={item.id}>
+                  <Link to={`/restaurants/${item.restaurantId}/dishes/${item.id}`}>
+                    {item.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {recommendations && recommendedDishes.length === 0 && (
+            <p>Поки немає доступних рекомендацій.</p>
+          )}
+        </section>
       )}
     </main>
   );
