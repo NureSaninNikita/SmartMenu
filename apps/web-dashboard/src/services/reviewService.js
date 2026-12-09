@@ -1,6 +1,12 @@
 import api from '../api/axios';
 
 const reviewService = {
+  async getPublicReviews({ dishId, restaurantId, page = 1, pageSize = 5 }) {
+    const { data } = await api.get('/reviews/public', {
+      params: { dishId, restaurantId, page, pageSize },
+    });
+    return data;
+  },
   async getRestaurantReviews(restaurantId) {
     const { data } = await api.get(
       `/restaurants/${encodeURIComponent(restaurantId)}/reviews`

@@ -395,6 +395,8 @@ function Dish({ session, onOpenAuth }) {
                 />
               </div>
 
+              <p>{session ? 'Спочатку відгуки людей зі схожими смаками.' : 'Спочатку нові відгуки.'}</p>
+
               {dish.reviews?.length > 0 ? (
                 <ul className="feedback-list feedback-list--two-col">
                   {dish.reviews.map((review) => {
@@ -452,6 +454,11 @@ function Dish({ session, onOpenAuth }) {
                   <p>Гості поки не поділилися враженнями про цю страву.</p>
                 </div>
               )}
+              <p>
+                <Link to={`/restaurants/${restaurantId}/dishes/${dishId}/reviews`}>
+                  Усі відгуки за сторінками
+                </Link>
+              </p>
             </section>
           </>
         )}
