@@ -133,10 +133,11 @@ app.Use(async (context, next) =>
     await next();
 });
 app.UseAuthorization();
-app.MapGet("/health", async (SmartMenuDbContext db, CancellationToken cancellationToken) =>
-    await db.Database.CanConnectAsync(cancellationToken)
-        ? Results.Ok()
-        : Results.StatusCode(StatusCodes.Status503ServiceUnavailable));
+app.MapMethods("/health", new[] { HttpMethods.Get, HttpMethods.Head },
+    async (SmartMenuDbContext db, CancellationToken cancellationToken) =>
+        await db.Database.CanConnectAsync(cancellationToken)
+            ? Results.Ok()
+            : Results.StatusCode(StatusCodes.Status503ServiceUnavailable));
 app.MapControllers();
 
 app.Run();
