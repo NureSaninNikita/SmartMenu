@@ -1,109 +1,161 @@
-package com.example.smartmenu
+package com.example.smartmenu.network
 
 import android.content.Context
 import android.content.SharedPreferences
-import java.util.UUID
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
+import com.example.smartmenu.data.model.AuthUserDto
+import com.example.smartmenu.data.model.LoginResponseDto
+import com.example.smartmenu.data.model.UserRole
+import com.example.smartmenu.data.model.UserSession
+import com.google.gson.Gson
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 
 class SessionManager(context: Context) {
-    private val prefs: SharedPreferences =
-        context.getSharedPreferences("smartmenu_secure_prefs", Context.MODE_PRIVATE)
 
-    // Тестові акаунти в пам'яті для перевірки всіх ролей та реєстрації
-    private val registeredAccounts = mutableListOf(
-        AccountRecord("user@smartmenu.ua", "123456", "Денис", "Ковалевський", UserRole.REGISTERED_USER, true, null),
-        AccountRecord("admin@tartufo.ua", "admin123", "Олександр", "Адмін", UserRole.RESTAURANT_ADMIN, true, 2),
-        AccountRecord("sysadmin@smartmenu.ua", "sys123", "Нікіта", "Санін", UserRole.SYSTEM_ADMIN, true, null),
-        AccountRecord("blocked@smartmenu.ua", "123456", "Іван", "Заблокований", UserRole.REGISTERED_USER, false, null)
-    )
+    private val gson = Gson()
+    private val prefs: SharedPreferences = createSecurePrefs(context.applicationContext)
 
-    data class AccountRecord(
-        val email: String,
-        val passwordHash: String,
-        val firstName: String,
-        val lastName: String,
-        val role: UserRole,
-        val isActive: Boolean,
-        val restaurantId: Int?
-    )
+    private val _sessionFlow = MutableStateFlow(readValidSession())
+    val sessionFlow: StateFlow<UserSession?> = _sessionFlow.asStateFlow()
 
-    fun saveSession(session: UserSession) {
-        prefs.edit()
-            .putString("jwt_token", session.jwtToken)
-            .putString("user_id", session.id)
-            .putString("first_name", session.firstName)
-            .putString("last_name", session.lastName)
-            .putString("email", session.email)
-            .putString("role", session.role.name)
-            .putInt("restaurant_id", session.managedRestaurantId ?: -1)
-            .apply()
+    private val _sessionExpiredEvent = MutableStateFlow(false)
+    val sessionExpiredEvent: StateFlow<Boolean> = _sessionExpiredEvent.asStateFlow()
+
+    private fun createSecurePrefs(context: Context): SharedPreferences {
+        return try {
+            val masterKey = MasterKey.Builder(context)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build()
+            EncryptedSharedPreferences.create(
+                context,
+                PREFS_NAME,
+                masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            )
+        } catch (_: Exception) {
+            // Fallback у разі пошкодження Keystore після бекапу/перевстановлення
+            context.deleteSharedPreferences(PREFS_NAME)
+            context.getSharedPreferences(PREFS_FALLBACK, Context.MODE_PRIVATE)
+        }
     }
 
     fun getActiveSession(): UserSession? {
-        val token = prefs.getString("jwt_token", null) ?: return null
-        val roleStr = prefs.getString("role", UserRole.GUEST.name) ?: UserRole.GUEST.name
-        val restId = prefs.getInt("restaurant_id", -1).takeIf { it != -1 }
-        return UserSession(
-            id = prefs.getString("user_id", "") ?: "",
-            firstName = prefs.getString("first_name", "") ?: "",
-            lastName = prefs.getString("last_name", "") ?: "",
-            email = prefs.getString("email", "") ?: "",
-            role = UserRole.valueOf(roleStr),
-            jwtToken = token,
-            managedRestaurantId = restId
-        )
+        val current = readValidSession()
+        if (current != _sessionFlow.value) {
+            _sessionFlow.value = current
+        }
+        return current
     }
 
-    fun clearSession() {
-        prefs.edit().clear().apply()
-    }
+    fun getToken(): String? = getActiveSession()?.jwtToken
 
-    fun isEmailTaken(email: String): Boolean {
-        return registeredAccounts.any { it.email.equals(email.trim(), ignoreCase = true) }
-    }
-
-    fun registerNewUser(firstName: String, lastName: String, email: String, pass: String): Result<Unit> {
-        if (isEmailTaken(email)) {
-            return Result.failure(Exception("Користувач із такою електронною поштою вже зареєстрований"))
-        }
-        registeredAccounts.add(
-            AccountRecord(
-                email = email.trim(),
-                passwordHash = pass,
-                firstName = firstName.trim(),
-                lastName = lastName.trim(),
-                role = UserRole.REGISTERED_USER,
-                isActive = true,
-                restaurantId = null
-            )
-        )
-        return Result.success(Unit)
-    }
-
-    fun authenticate(email: String, pass: String): Result<UserSession> {
-        val account = registeredAccounts.find { it.email.equals(email.trim(), ignoreCase = true) }
-            ?: return Result.failure(Exception("Невірна електронна пошта або пароль"))
-
-        if (account.passwordHash != pass) {
-            return Result.failure(Exception("Невірна електронна пошта або пароль"))
-        }
-        if (!account.isActive) {
-            return Result.failure(Exception("Обліковий запис деактивовано адміністратором. Доступ заборонено."))
-        }
-        if (account.role == UserRole.RESTAURANT_ADMIN && account.restaurantId == null) {
-            return Result.failure(Exception("Адміністратору не призначено жодного закладу"))
-        }
-
-        val fakeJwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${UUID.randomUUID()}"
+    fun saveLoginResponse(response: LoginResponseDto): UserSession {
         val session = UserSession(
-            id = UUID.randomUUID().toString(),
-            firstName = account.firstName,
-            lastName = account.lastName,
-            email = account.email,
-            role = account.role,
-            jwtToken = fakeJwt,
-            managedRestaurantId = account.restaurantId
+            id = response.user.id,
+            firstName = response.user.firstName,
+            lastName = response.user.lastName,
+            email = response.user.email.orEmpty(),
+            phoneNumber = response.user.phoneNumber,
+            avatarUrl = response.user.avatarUrl,
+            role = UserRole.fromApi(response.user.role),
+            isActive = response.user.isActive,
+            jwtToken = response.token,
+            expiresAt = response.expiresAt,
+            restaurantIds = response.user.restaurantIds
         )
-        saveSession(session)
-        return Result.success(session)
+        persist(session)
+        _sessionExpiredEvent.value = false
+        return session
+    }
+
+    fun updateUser(user: AuthUserDto): UserSession? {
+        val existing = getActiveSession() ?: return null
+        val updated = existing.copy(
+            firstName = user.firstName,
+            lastName = user.lastName,
+            email = user.email ?: existing.email,
+            phoneNumber = user.phoneNumber,
+            avatarUrl = user.avatarUrl,
+            role = UserRole.fromApi(user.role),
+            isActive = user.isActive,
+            restaurantIds = user.restaurantIds
+        )
+        persist(updated)
+        return updated
+    }
+
+    fun clearSession(expired: Boolean = false) {
+        prefs.edit().remove(KEY_SESSION_JSON).apply()
+        _sessionFlow.value = null
+        if (expired) {
+            _sessionExpiredEvent.value = true
+        }
+    }
+
+    fun consumeSessionExpiredEvent() {
+        _sessionExpiredEvent.value = false
+    }
+
+    private fun persist(session: UserSession) {
+        prefs.edit().putString(KEY_SESSION_JSON, gson.toJson(session)).apply()
+        _sessionFlow.value = session
+    }
+
+    private fun readValidSession(): UserSession? {
+        val raw = prefs.getString(KEY_SESSION_JSON, null) ?: return null
+        return try {
+            val session = gson.fromJson(raw, UserSession::class.java)
+            if (session == null || session.jwtToken.isBlank() || isExpired(session.expiresAt)) {
+                prefs.edit().remove(KEY_SESSION_JSON).apply()
+                null
+            } else {
+                session
+            }
+        } catch (_: Exception) {
+            prefs.edit().remove(KEY_SESSION_JSON).apply()
+            null
+        }
+    }
+
+    private fun isExpired(isoDate: String): Boolean {
+        val millis = parseIsoUtcMillis(isoDate) ?: return false
+        return millis <= System.currentTimeMillis()
+    }
+
+    companion object {
+        private const val PREFS_NAME = "smartmenu_encrypted_session"
+        private const val PREFS_FALLBACK = "smartmenu_session_fallback"
+        private const val KEY_SESSION_JSON = "session_v2"
+
+        fun parseIsoUtcMillis(raw: String?): Long? {
+            if (raw.isNullOrBlank()) return null
+            val normalized = raw
+                .replace(Regex("\\.(\\d{3})\\d+"), ".$1")
+                .let { if (it.endsWith("Z") || it.contains("+")) it else "${it}Z" }
+            val patterns = listOf(
+                "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+                "yyyy-MM-dd'T'HH:mm:ss'Z'",
+                "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+                "yyyy-MM-dd'T'HH:mm:ssXXX"
+            )
+            for (pattern in patterns) {
+                try {
+                    val sdf = SimpleDateFormat(pattern, Locale.US).apply {
+                        timeZone = TimeZone.getTimeZone("UTC")
+                    }
+                    return sdf.parse(normalized)?.time
+                } catch (_: Exception) {
+                    // Спробуємо наступний формат
+                }
+            }
+            return null
+        }
     }
 }
