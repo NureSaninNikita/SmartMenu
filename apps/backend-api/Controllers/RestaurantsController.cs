@@ -147,6 +147,19 @@ public sealed class AdminRestaurantsController(SmartMenuDbContext db) : Controll
         };
         request.ApplyTo(restaurant);
         db.Restaurants.Add(restaurant);
+        if (request.Status is not null && request.Status != restaurant.Status)
+        {
+            var action = RestaurantModerationWorkflow.ActionForStatus(request.Status);
+            var error = RestaurantModerationWorkflow.Apply(
+                db, restaurant, int.Parse(User.FindFirstValue("sub")!),
+                action ?? "", request.ModerationReason);
+            if (error is not null)
+                return BadRequest(new ProblemDetails
+                {
+                    Status = StatusCodes.Status400BadRequest,
+                    Title = error
+                });
+        }
         await db.SaveChangesAsync(cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = restaurant.RestaurantId },
             RestaurantResponse.From(restaurant));
@@ -162,21 +175,43 @@ public sealed class AdminRestaurantsController(SmartMenuDbContext db) : Controll
         var restaurant = await db.Restaurants.SingleOrDefaultAsync(x => x.RestaurantId == id, cancellationToken);
         if (restaurant is null) return NotFound();
         request.ApplyTo(restaurant);
+        if (request.Status is not null && request.Status != restaurant.Status)
+        {
+            var action = RestaurantModerationWorkflow.ActionForStatus(request.Status);
+            var error = RestaurantModerationWorkflow.Apply(
+                db, restaurant, int.Parse(User.FindFirstValue("sub")!),
+                action ?? "", request.ModerationReason);
+            if (error is not null)
+                return BadRequest(new ProblemDetails
+                {
+                    Status = StatusCodes.Status400BadRequest,
+                    Title = error
+                });
+        }
         restaurant.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
         return Ok(RestaurantResponse.From(restaurant));
     }
 
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Deactivate(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Deactivate(
+        int id, [FromQuery] string? reason,
+        CancellationToken cancellationToken)
     {
         if (!await IsActiveSystemAdmin(cancellationToken)) return Forbid();
         var restaurant = await db.Restaurants.SingleOrDefaultAsync(x => x.RestaurantId == id, cancellationToken);
         if (restaurant is null) return NotFound();
         if (restaurant.Status != RestaurantStatuses.Inactive)
         {
-            restaurant.Status = RestaurantStatuses.Inactive;
-            restaurant.UpdatedAt = DateTime.UtcNow;
+            var error = RestaurantModerationWorkflow.Apply(
+                db, restaurant, int.Parse(User.FindFirstValue("sub")!),
+                "Deactivate", reason);
+            if (error is not null)
+                return BadRequest(new ProblemDetails
+                {
+                    Status = StatusCodes.Status400BadRequest,
+                    Title = error
+                });
             await db.SaveChangesAsync(cancellationToken);
         }
         return NoContent();
@@ -228,6 +263,9 @@ public sealed class RestaurantWriteRequest : IValidatableObject
 
     public string? Status { get; set; }
 
+    [StringLength(1000, ErrorMessage = "Причина не може перевищувати 1000 символів.")]
+    public string? ModerationReason { get; set; }
+
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         var errors = new List<ValidationResult>();
@@ -268,7 +306,6 @@ public sealed class RestaurantWriteRequest : IValidatableObject
         restaurant.Email = TrimOrNull(Email);
         restaurant.OpeningHoursJson = OpeningHoursJson;
         restaurant.LogoUrl = TrimOrNull(LogoUrl);
-        if (Status is not null) restaurant.Status = Status;
     }
 
     private static string? TrimOrNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

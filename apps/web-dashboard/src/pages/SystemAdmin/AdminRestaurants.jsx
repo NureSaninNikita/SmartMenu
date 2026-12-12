@@ -157,13 +157,20 @@ function AdminRestaurants() {
 
     if (!confirmed) return;
 
+    const reason = window.prompt('Вкажіть причину деактивації закладу.');
+    if (reason === null) return;
+    if (!reason.trim()) {
+      setActionError('Вкажіть причину деактивації закладу.');
+      return;
+    }
+
     operationInProgress.current = true;
     setPending(true);
     setActionError('');
     setMessage('');
 
     try {
-      await adminService.deactivateRestaurant(restaurant.id);
+      await adminService.deactivateRestaurant(restaurant.id, reason.trim());
 
       setRestaurants((current) =>
         current.map((item) =>
