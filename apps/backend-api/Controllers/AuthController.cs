@@ -11,6 +11,7 @@ using SmartMenu.Api.Security;
 namespace SmartMenu.Api.Controllers;
 
 [ApiController]
+[ResponseCache(NoStore = true)]
 [Route("auth")]
 public sealed class AuthController(
     SmartMenuDbContext db,

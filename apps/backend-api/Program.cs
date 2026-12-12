@@ -122,6 +122,16 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseCors("WebDashboard");
 app.UseAuthentication();
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true)
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return Task.CompletedTask;
+        });
+    await next();
+});
 app.UseAuthorization();
 app.MapControllers();
 
