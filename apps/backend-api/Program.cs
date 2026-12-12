@@ -123,6 +123,10 @@ app.UseStaticFiles();
 app.UseCors("WebDashboard");
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapGet("/health", async (SmartMenuDbContext db, CancellationToken cancellationToken) =>
+    await db.Database.CanConnectAsync(cancellationToken)
+        ? Results.Ok()
+        : Results.StatusCode(StatusCodes.Status503ServiceUnavailable));
 app.MapControllers();
 
 app.Run();
