@@ -35,8 +35,11 @@ async function updateRestaurant(id, values) {
   return data;
 }
 
-async function deactivateRestaurant(id) {
-  await api.delete(`/admin/restaurants/${encodeURIComponent(id)}`);
+async function deactivateRestaurant(id, reason) {
+  await api.post(`/admin/restaurants/${encodeURIComponent(id)}/moderation`, {
+    action: 'Deactivate',
+    reason,
+  });
 }
 
 const adminService = {

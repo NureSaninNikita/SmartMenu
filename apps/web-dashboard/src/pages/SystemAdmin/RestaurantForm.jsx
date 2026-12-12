@@ -11,6 +11,7 @@ function RestaurantForm({ restaurant = null, pending, onSave, onCancel }) {
     phoneNumber: restaurant?.phoneNumber || '',
     email: restaurant?.email || '',
     status: restaurant?.status || 'Pending',
+    moderationReason: '',
   });
 
   const [error, setError] = useState('');
@@ -33,6 +34,12 @@ function RestaurantForm({ restaurant = null, pending, onSave, onCancel }) {
 
     if (!values.name.trim() || !values.address.trim()) {
       setError('Вкажи назву та адресу закладу.');
+      return;
+    }
+
+    const statusChanged = values.status !== (restaurant?.status || 'Pending');
+    if (statusChanged && values.status !== 'Active' && !values.moderationReason.trim()) {
+      setError('Вкажіть причину зміни статусу.');
       return;
     }
 
@@ -59,8 +66,7 @@ function RestaurantForm({ restaurant = null, pending, onSave, onCancel }) {
       phoneNumber: values.phoneNumber.trim() || null,
       email: values.email.trim() || null,
       status: values.status,
-
-      // Зберігаємо поля, які ця форма поки не редагує.
+      moderationReason: statusChanged ? values.moderationReason.trim() || null : null,
       latitude: restaurant?.latitude ?? null,
       longitude: restaurant?.longitude ?? null,
       logoUrl: restaurant?.logoUrl ?? null,
@@ -170,6 +176,20 @@ function RestaurantForm({ restaurant = null, pending, onSave, onCancel }) {
                 <option value="Inactive">Неактивний</option>
               </select>
             </div>
+            {values.status !== (restaurant?.status || 'Pending') &&
+              values.status !== 'Active' && (
+                <div className="admin-form__field admin-form__field--wide">
+                  <label htmlFor="restaurant-moderation-reason">Причина зміни статусу *</label>
+                  <textarea
+                    id="restaurant-moderation-reason"
+                    name="moderationReason"
+                    maxLength={1000}
+                    required
+                    value={values.moderationReason}
+                    onChange={updateValue}
+                  />
+                </div>
+              )}
           </div>
 
           <p className="admin-form__hint">* Обов’язкові поля.</p>
