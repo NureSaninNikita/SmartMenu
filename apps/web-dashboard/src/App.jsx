@@ -17,6 +17,7 @@ import SystemAdmin from './pages/SystemAdmin/SystemAdmin';
 import authService from './services/authService';
 import { AUTH_CHANGE_EVENT, readSession } from './services/authSession';
 import DishAvailability from './pages/RestaurantAdmin/DishAvailability';
+import RestaurantAnalytics from './pages/RestaurantAdmin/RestaurantAnalytics';
 
 function ProtectedPage({ session, roles, children }) {
   const location = useLocation();
@@ -127,7 +128,11 @@ function App() {
             </ProtectedPage>
           }
         >
-          <Route index element={<Navigate to="categories" replace />} />
+          <Route index element={<Navigate to="analytics" replace />} />
+          <Route
+            path="analytics"
+            element={<RestaurantAnalytics session={session} />}
+          />
           <Route
             path="categories"
             element={<MenuCategories session={session} />}

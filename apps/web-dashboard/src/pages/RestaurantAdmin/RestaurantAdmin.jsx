@@ -4,6 +4,11 @@ import './RestaurantAdmin.css';
 
 const sections = [
   {
+  to: '/restaurant-admin/analytics',
+  title: 'Статистика',
+  description: 'Оцінки та популярність',
+  },
+  {
     to: '/restaurant-admin/categories',
     title: 'Категорії меню',
     description: 'Назви та порядок',
