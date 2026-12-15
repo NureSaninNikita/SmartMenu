@@ -141,3 +141,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.restaurant-dishes__filters {
+  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(160px, 220px));
+}
+
+@media (max-width: 700px) {
+  .restaurant-dishes__filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
