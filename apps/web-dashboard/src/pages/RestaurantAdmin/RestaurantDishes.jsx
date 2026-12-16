@@ -6,6 +6,7 @@ import { apiErrorMessage } from '../../services/apiError';
 import DishPhotos from './DishPhotos';
 import '../SystemAdmin/SystemAdmin.css';
 import './RestaurantDishes.css';
+import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog';
 
 const emptyForm = {
   categoryId: '',
@@ -56,9 +57,12 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
   const [ingredientQuery, setIngredientQuery] = useState('');
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('current');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [archiveTarget, setArchiveTarget] = useState(null);
+  const [archiveError, setArchiveError] = useState('');
 
   const operationRef = useRef(false);
   const nameRef = useRef(null);
@@ -136,7 +140,13 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
     const matchesCategory =
       !categoryFilter || String(dish.categoryId) === categoryFilter;
 
-    return matchesName && matchesCategory;
+    const matchesStatus =
+      statusFilter === 'all' ||
+      (statusFilter === 'archived'
+        ? dish.status === 'Archived'
+        : dish.status !== 'Archived');
+
+    return matchesName && matchesCategory && matchesStatus;
   });
 
   const filteredIngredients = ingredients.filter((ingredient) =>
@@ -181,6 +191,8 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
   }
 
   function openEditor(dish = null) {
+    if (operationRef.current || dish?.status === 'Archived') return;
+
     setError('');
     setMessage('');
     setIngredientName('');
@@ -190,19 +202,19 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
     setForm(
       dish
         ? {
-            categoryId: String(dish.categoryId),
-            name: dish.name,
-            description: dish.description || '',
-            price: String(dish.price),
-            weightGrams: dish.weightGrams ?? '',
-            calories: dish.calories ?? '',
-            proteins: dish.proteins ?? '',
-            fats: dish.fats ?? '',
-            carbohydrates: dish.carbohydrates ?? '',
-            ingredientIds: (dish.ingredients || []).map(
-              (ingredient) => ingredient.id,
-            ),
-          }
+          categoryId: String(dish.categoryId),
+          name: dish.name,
+          description: dish.description || '',
+          price: String(dish.price),
+          weightGrams: dish.weightGrams ?? '',
+          calories: dish.calories ?? '',
+          proteins: dish.proteins ?? '',
+          fats: dish.fats ?? '',
+          carbohydrates: dish.carbohydrates ?? '',
+          ingredientIds: (dish.ingredients || []).map(
+            (ingredient) => ingredient.id,
+          ),
+        }
         : { ...emptyForm },
     );
 
@@ -248,12 +260,69 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
     return true;
   }
 
+  function requestArchive(dish) {
+    if (operationRef.current || dish.status === 'Archived') return;
+
+    setArchiveError('');
+    setArchiveTarget(dish);
+  }
+
+  async function archiveDish() {
+    if (!archiveTarget || operationRef.current) return;
+
+    const dish = archiveTarget;
+
+    operationRef.current = true;
+    setBusy(true);
+    setArchiveError('');
+    setError('');
+    setMessage('');
+
+    try {
+      const result = await dishManagementService.archiveDish(
+        restaurantId,
+        dish.id,
+      );
+
+      setDishes((current) =>
+        current.map((item) =>
+          item.id === dish.id
+            ? {
+              ...item,
+              status: result.status,
+              updatedAt: result.updatedAt,
+            }
+            : item,
+        ),
+      );
+
+      if (editingId === dish.id) {
+        closeEditor();
+      }
+
+      setArchiveTarget(null);
+      setMessage('Страву архівовано. Оцінки та відгуки збережено.');
+    } catch (failure) {
+      setArchiveError(
+        apiErrorMessage(failure, 'Не вдалося архівувати страву. Спробуйте ще раз.'),
+      );
+    } finally {
+      operationRef.current = false;
+      setBusy(false);
+    }
+  }
+
   function saveDish(event) {
     event.preventDefault();
 
     if (!form.name.trim()) {
       setError('Введіть назву страви.');
       nameRef.current?.focus();
+      return;
+    }
+
+    if (selectedDish?.status === 'Archived') {
+      setError('Архівну страву не можна редагувати.');
       return;
     }
 
@@ -303,10 +372,10 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
     run(async () => {
       const saved = editingId
         ? await dishManagementService.updateDish(
-            restaurantId,
-            editingId,
-            values,
-          )
+          restaurantId,
+          editingId,
+          values,
+        )
         : await dishManagementService.createDish(restaurantId, values);
 
       setDishes((current) => [
@@ -395,7 +464,7 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
         )}
 
         <Link className="admin-button" to={`/restaurants/${restaurantId}`}>
-          Відкрити меню ↗
+          Відкрити меню
         </Link>
       </div>
 
@@ -470,7 +539,7 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
                   <h2>{editingId ? 'Редагування страви' : 'Нова страва'}</h2>
                 </div>
 
-                <fieldset disabled={busy}>
+                <fieldset disabled={busy || selectedDish?.status === 'Archived'}>
                   <div className="admin-form__grid">
                     <label className="admin-form__field">
                       Назва *
@@ -612,7 +681,7 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
                 className="admin-editor admin-form restaurant-dishes__ingredient-form"
                 onSubmit={addIngredient}
               >
-                <fieldset disabled={busy}>
+                <fieldset disabled={busy || selectedDish?.status === 'Archived'}>
                   <label className="admin-form__field">
                     Немає потрібного інгредієнта? Додайте новий
                     <input
@@ -634,7 +703,11 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
                 </fieldset>
               </form>
 
-              {selectedDish ? (
+              {selectedDish?.status === 'Archived' ? (
+                <p className="admin-message">
+                  Страву архівовано. Редагування та зміна фотографій недоступні.
+                </p>
+              ) : selectedDish ? (
                 <DishPhotos
                   key={`${restaurantId}-${selectedDish.id}`}
                   restaurantId={restaurantId}
@@ -673,6 +746,18 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
                     {category.name}
                   </option>
                 ))}
+              </select>
+            </label>
+
+            <label className="admin-form__field">
+              Статус
+              <select
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value)}
+              >
+                <option value="current">Поточні страви</option>
+                <option value="archived">Архівні страви</option>
+                <option value="all">Усі страви</option>
               </select>
             </label>
           </div>
@@ -720,12 +805,11 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
 
                       <td>
                         <span
-                          className={`admin-status ${
-                            dish.status === 'Active' ||
+                          className={`admin-status ${dish.status === 'Active' ||
                             dish.status === 'Available'
-                              ? 'admin-status--active'
-                              : 'admin-status--inactive'
-                          }`}
+                            ? 'admin-status--active'
+                            : 'admin-status--inactive'
+                            }`}
                         >
                           {statusLabels[dish.status] || dish.status}
                         </span>
@@ -742,12 +826,25 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
                             Редагувати
                           </button>
 
-                          <Link
-                            className="admin-button"
-                            to={`/restaurants/${restaurantId}/dishes/${dish.id}`}
-                          >
-                            Відкрити ↗
-                          </Link>
+                          {dish.status !== 'Archived' && (
+                            <>
+                              <Link
+                                className="admin-button"
+                                to={`/restaurants/${restaurantId}/dishes/${dish.id}`}
+                              >
+                                Відкрити
+                              </Link>
+
+                              <button
+                                className="admin-button admin-button--danger"
+                                type="button"
+                                disabled={busy}
+                                onClick={() => requestArchive(dish)}
+                              >
+                                Архівувати
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -757,6 +854,33 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
             </div>
           )}
         </>
+      )}
+
+      {archiveTarget && (
+        <ConfirmDialog
+          title={`Архівувати страву «${archiveTarget.name}»?`}
+          confirmLabel="Архівувати"
+          pendingLabel="Архівуємо…"
+          danger
+          busy={busy}
+          error={archiveError}
+          onConfirm={archiveDish}
+          onCancel={() => {
+            if (operationRef.current) return;
+
+            setArchiveTarget(null);
+            setArchiveError('');
+          }}
+        >
+          <p>
+            Страва зникне з меню. Оцінки та відгуки збережуться.
+            Редагування та відновлення страви наразі недоступні.
+          </p>
+
+          {editorOpen && editingId === archiveTarget.id && (
+            <p>Незбережені зміни відкритої форми буде втрачено.</p>
+          )}
+        </ConfirmDialog>
       )}
     </>
   );
@@ -772,8 +896,6 @@ function RestaurantDishes({ session }) {
 
   return (
     <main className="admin-page restaurant-dishes">
-
-
       {restaurantId == null ? (
         <p className="admin-message">
           За вами не закріплено жодного закладу.
@@ -784,6 +906,7 @@ function RestaurantDishes({ session }) {
           restaurantId={restaurantId}
           restaurantIds={restaurantIds}
           onRestaurantChange={setSelectedId}
+
         />
       )}
     </main>

@@ -23,6 +23,14 @@ const dishManagementService = {
     const { data } = await api.put(dishPath(restaurantId, dishId), values);
     return data;
   },
+
+  async archiveDish(restaurantId, dishId) {
+    const { data } = await api.patch(
+      `${dishPath(restaurantId, dishId)}/archive`
+    );
+    return data;
+  },
+  
   async uploadPhoto(restaurantId, dishId, position, file) {
     const form = new FormData();
     form.append('file', file);
