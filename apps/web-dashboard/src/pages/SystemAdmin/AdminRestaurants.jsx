@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import adminService from '../../services/adminService';
 import { apiErrorMessage } from '../../services/apiError';
 import RestaurantForm from './RestaurantForm';
+import RestaurantModerationDialog from './RestaurantModerationDialog';
+import RestaurantModerationHistory from './RestaurantModerationHistory';
 
 const statusLabels = {
   Pending: 'Очікує активації',
@@ -26,6 +28,8 @@ function AdminRestaurants() {
 
   const operationInProgress = useRef(false);
   const editorRef = useRef(null);
+  const [decision, setDecision] = useState(null);
+  const [historyRestaurant, setHistoryRestaurant] = useState(null);
 
   const normalizedSearch = search.trim().toLocaleLowerCase('uk-UA');
 
@@ -146,49 +150,24 @@ function AdminRestaurants() {
     }
   }
 
-  async function deactivateRestaurant(restaurant) {
-    if (operationInProgress.current) return;
+  function openModeration(restaurant, action) {
+    if (operationInProgress.current || editor) return;
 
-    const confirmed = window.confirm(
-      `Деактивувати заклад «${restaurant.name}»? ` +
-      'Він стане недоступним для гостей. ' +
-      'Меню, оцінки та відгуки залишаться збереженими.'
-    );
-
-    if (!confirmed) return;
-
-    const reason = window.prompt('Вкажіть причину деактивації закладу.');
-    if (reason === null) return;
-    if (!reason.trim()) {
-      setActionError('Вкажіть причину деактивації закладу.');
-      return;
-    }
-
-    operationInProgress.current = true;
-    setPending(true);
     setActionError('');
     setMessage('');
+    setDecision({ restaurant, action });
+  }
 
-    try {
-      await adminService.deactivateRestaurant(restaurant.id, reason.trim());
+  function handleModerated(updated) {
+    setRestaurants((current) =>
+      current.map((restaurant) =>
+        restaurant.id === updated.id ? updated : restaurant,
+      ),
+    );
 
-      setRestaurants((current) =>
-        current.map((item) =>
-          item.id === restaurant.id
-            ? { ...item, status: 'Inactive' }
-            : item
-        )
-      );
-
-      setMessage(`Заклад «${restaurant.name}» деактивовано.`);
-    } catch (failure) {
-      setActionError(
-        apiErrorMessage(failure, 'Не вдалося деактивувати заклад.')
-      );
-    } finally {
-      operationInProgress.current = false;
-      setPending(false);
-    }
+    setDecision(null);
+    setHistoryRestaurant(null);
+    setMessage(`Статус закладу «${updated.name}» оновлено.`);
   }
 
   return (
@@ -215,6 +194,13 @@ function AdminRestaurants() {
         </p>
       )}
 
+      {historyRestaurant && (
+        <RestaurantModerationHistory
+          key={historyRestaurant.id}
+          restaurant={historyRestaurant}
+          onClose={() => setHistoryRestaurant(null)}
+        />
+      )}
       {editor && (
         <div
           className="admin-section__editor"
@@ -335,15 +321,6 @@ function AdminRestaurants() {
 
                       <td>
                         <div className="admin-table__actions">
-                          {restaurant.status === 'Active' && (
-                            <Link
-                              className="admin-button"
-                              to={`/restaurants/${restaurant.id}`}
-                            >
-                              Меню ↗
-                            </Link>
-                          )}
-
                           <button
                             className="admin-button"
                             type="button"
@@ -353,15 +330,55 @@ function AdminRestaurants() {
                             Редагувати
                           </button>
 
+                          {restaurant.status !== 'Active' && (
+                            <button
+                              className="admin-button"
+                              type="button"
+                              disabled={pending || Boolean(editor)}
+                              onClick={() => openModeration(restaurant, 'Publish')}
+                            >
+                              Опублікувати
+                            </button>
+                          )}
+
+                          {restaurant.status !== 'Pending' && (
+                            <button
+                              className="admin-button"
+                              type="button"
+                              disabled={pending || Boolean(editor)}
+                              onClick={() => openModeration(restaurant, 'ReturnToPending')}
+                            >
+                              На перевірку
+                            </button>
+                          )}
+
                           {restaurant.status !== 'Inactive' && (
                             <button
                               className="admin-button admin-button--danger"
                               type="button"
                               disabled={pending || Boolean(editor)}
-                              onClick={() => deactivateRestaurant(restaurant)}
+                              onClick={() => openModeration(restaurant, 'Deactivate')}
                             >
                               Деактивувати
                             </button>
+                          )}
+
+                          <button
+                            className="admin-button"
+                            type="button"
+                            disabled={pending}
+                            onClick={() => setHistoryRestaurant(restaurant)}
+                          >
+                            Журнал
+                          </button>
+
+                          {restaurant.status === 'Active' && (
+                            <Link
+                              className="admin-button"
+                              to={`/restaurants/${restaurant.id}`}
+                            >
+                              Меню
+                            </Link>
                           )}
                         </div>
                       </td>
@@ -393,6 +410,14 @@ function AdminRestaurants() {
             </div>
           )}
         </>
+      )}
+      {decision && (
+        <RestaurantModerationDialog
+          restaurant={decision.restaurant}
+          action={decision.action}
+          onCancel={() => setDecision(null)}
+          onSaved={handleModerated}
+        />
       )}
     </section>
   );
