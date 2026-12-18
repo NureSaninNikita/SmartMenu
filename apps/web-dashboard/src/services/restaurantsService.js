@@ -76,10 +76,60 @@ async function getRecommendations({ city, latitude, longitude, page = 1 }) {
   return data;
 }
 
+async function searchRestaurants({
+  city = '',
+  latitude,
+  longitude,
+  page = 1,
+  pageSize = 20,
+  signal,
+} = {}) {
+  const { data } = await api.get('/restaurants/search', {
+    params: {
+      city: city.trim() || undefined,
+      latitude,
+      longitude,
+      page,
+      pageSize,
+    },
+    signal,
+  });
+
+  return data;
+}
+
+async function searchAllRestaurants(options = {}) {
+  const firstPage = await searchRestaurants({
+    ...options,
+    page: 1,
+    pageSize: 100,
+  });
+
+  const items = [...firstPage.items];
+  const pageCount = Math.ceil(firstPage.total / firstPage.pageSize);
+
+  for (let page = 2; page <= pageCount; page += 1) {
+    const result = await searchRestaurants({
+      ...options,
+      page,
+      pageSize: 100,
+    });
+
+    items.push(...result.items);
+  }
+
+  return items.map(({ restaurant, distanceKm }) => ({
+    ...restaurant,
+    distanceKm,
+  }));
+}
+
 const restaurantsService = {
   getRestaurants,
   getRestaurantById,
   getRecommendations,
+  searchRestaurants,
+  searchAllRestaurants,
 };
 
 export default restaurantsService;
