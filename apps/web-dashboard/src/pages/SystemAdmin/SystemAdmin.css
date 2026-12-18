@@ -574,3 +574,19 @@
     max-height: 70dvh;
   }
 }
+
+.system-admin {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1680px;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.system-admin .admin-section {
+  min-width: 0;
+}
+
+.system-admin .admin-page__navigation {
+  flex-wrap: wrap;
+}

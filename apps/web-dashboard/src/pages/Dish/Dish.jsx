@@ -299,7 +299,7 @@ function Dish({ session, onOpenAuth }) {
 
                 {hasNutrition && (
                   <section className="dish-nutrition" aria-label="Харчові характеристики">
-                    <h2>Харчова цінність (КБЖВ)</h2>
+                    <h2>Харчова цінність</h2>
                     <dl className="dish-nutrition__grid">
                       {dish.calories != null && (
                         <div>

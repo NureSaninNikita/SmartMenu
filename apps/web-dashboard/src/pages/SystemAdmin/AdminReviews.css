@@ -1,0 +1,74 @@
+.admin-reviews__table-wrapper {
+  max-height: none;
+}
+
+.admin-reviews__table {
+  min-width: 850px;
+}
+
+.admin-reviews__table td:nth-child(2) {
+  width: 50%;
+  min-width: 280px;
+}
+
+.admin-reviews__text {
+  margin: 10px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin-reviews__rating {
+  display: inline-block;
+  margin-left: 12px;
+  color: #956112;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-reviews__quote {
+  max-height: 160px;
+  margin: 18px 0;
+  padding: 12px 14px;
+  overflow-y: auto;
+  border-left: 3px solid #c7dddd;
+  background: #f1f6f6;
+  color: #47666b;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin-reviews__reason {
+  margin-top: 18px;
+}
+
+.admin-reviews__reason textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.admin-reviews__target {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  vertical-align: middle;
+}
+
+.admin-reviews__dish {
+  font-weight: 600;
+}
+
+.admin-reviews__target a {
+  color: #007986;
+  text-decoration: none;
+}
+
+.admin-reviews__target a:hover {
+  text-decoration: underline;
+}
+
+.admin-reviews__target a:focus-visible {
+  outline: 3px solid #80b8be;
+  outline-offset: 3px;
+}

@@ -2,22 +2,26 @@ import { Link, useSearchParams } from 'react-router-dom';
 import AdminRestaurants from './AdminRestaurants';
 import AdminAccounts from './AdminAccounts';
 import './SystemAdmin.css';
+import AdminReviews from './AdminReviews';
 
 function SystemAdmin({ currentUserId }) {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const section = searchParams.get('section') === 'accounts'
-    ? 'accounts'
+  const requestedSection = searchParams.get('section');
+
+  const section = ['accounts', 'reviews'].includes(requestedSection)
+    ? requestedSection
     : 'restaurants';
+
 
   function changeSection(nextSection) {
     setSearchParams((current) => {
       const next = new URLSearchParams(current);
 
-      if (nextSection === 'accounts') {
-        next.set('section', 'accounts');
-      } else {
+      if (nextSection === 'restaurants') {
         next.delete('section');
+      } else {
+        next.set('section', nextSection);
       }
 
       return next;
@@ -25,7 +29,7 @@ function SystemAdmin({ currentUserId }) {
   }
 
   return (
-    <main className="admin-page">
+    <main className="admin-page system-admin">
       <header className="admin-page__header">
         <div>
           <p className="admin-page__eyebrow">Керування SmartMenu</p>
@@ -36,7 +40,7 @@ function SystemAdmin({ currentUserId }) {
         </div>
 
         <Link className="admin-button" to="/profile">
-          До кабінету ↗
+          До кабінету
         </Link>
       </header>
 
@@ -66,13 +70,27 @@ function SystemAdmin({ currentUserId }) {
         >
           Акаунти
         </button>
+        <button
+          className={`admin-page__section-button${
+            section === 'reviews'
+              ? ' admin-page__section-button--active'
+              : ''
+          }`}
+          type="button"
+          aria-current={section === 'reviews' ? 'page' : undefined}
+          onClick={() => changeSection('reviews')}
+        >
+          Відгуки
+        </button>
       </nav>
 
-      {section === 'restaurants' ? (
-        <AdminRestaurants />
-      ) : (
+      {section === 'restaurants' && <AdminRestaurants />}
+
+      {section === 'accounts' && (
         <AdminAccounts currentUserId={currentUserId} />
       )}
+
+      {section === 'reviews' && <AdminReviews />}
     </main>
   );
 }
