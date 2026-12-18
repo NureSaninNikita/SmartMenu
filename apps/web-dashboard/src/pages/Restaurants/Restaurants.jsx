@@ -11,6 +11,8 @@ import {
 } from '../../services/preferencesStore';
 import { apiErrorMessage } from '../../services/apiError';
 import './Restaurants.css';
+import useGeolocation from '../../hooks/useGeolocation';
+import RestaurantsMap from '../../components/RestaurantsMap/RestaurantsMap';
 
 const CUISINE_LIST = [
   'Середземноморська',
@@ -23,15 +25,6 @@ const CUISINE_LIST = [
   'Японська',
 ];
 
-function haversineKm(lat1, lon1, lat2, lon2) {
-  const toRad = (deg) => (deg * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
 
 function Restaurants({ session }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -54,8 +47,13 @@ function Restaurants({ session }) {
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
-  const [userCoords, setUserCoords] = useState(null);
-  const [geoStatus, setGeoStatus] = useState('');
+  const {
+  coordinates: userCoords,
+  isLocating,
+  message: geoStatus,
+  requestLocation,
+  clearLocation,
+  } = useGeolocation();
   const [recommended, setRecommended] = useState(null);
   const [recommendedPage, setRecommendedPage] = useState(1);
   const [recommendationLoading, setRecommendationLoading] = useState(false);
@@ -89,40 +87,55 @@ function Restaurants({ session }) {
       setError('');
 
       try {
-        const result = await restaurantsService.getRestaurants(city);
+        const result = await restaurantsService.searchAllRestaurants({
+          city,
+          latitude: userCoords?.lat,
+          longitude: userCoords?.lon,
+          signal: controller.signal,
+        });
+
         if (!isActive) return;
+
         setRestaurants(result);
+        setPreviewMap(new Map());
+        setIsLoading(false);
 
         const missingLogo = result.filter((item) => !item.logoUrl);
-        if (missingLogo.length > 0) {
-          const previews = await Promise.allSettled(
-            missingLogo.map(async (item) => {
-              const page = await searchService.searchDishes(
-                item.id,
-                { page: 1, pageSize: 5 },
-                { signal: controller.signal }
-              );
-              const firstPhoto = page.items.find((d) => d.imageUrl)?.imageUrl || null;
-              return [item.id, firstPhoto];
-            })
-          );
-          if (!isActive) return;
-          const nextMap = new Map();
-          for (const outcome of previews) {
-            if (outcome.status === 'fulfilled' && outcome.value[1]) {
-              nextMap.set(outcome.value[0], outcome.value[1]);
-            }
+
+        const previews = await Promise.allSettled(
+          missingLogo.map(async (item) => {
+            const page = await searchService.searchDishes(
+              item.id,
+              { page: 1, pageSize: 5 },
+              { signal: controller.signal },
+            );
+
+            const photo =
+              page.items.find((dish) => dish.imageUrl)?.imageUrl || null;
+
+            return [item.id, photo];
+          }),
+        );
+
+        if (!isActive) return;
+
+        const nextMap = new Map();
+
+        for (const outcome of previews) {
+          if (outcome.status === 'fulfilled' && outcome.value[1]) {
+            nextMap.set(outcome.value[0], outcome.value[1]);
           }
-          setPreviewMap(nextMap);
         }
+
+        setPreviewMap(nextMap);
       } catch (failure) {
-        if (isActive) {
-          setError(apiErrorMessage(failure, 'Не вдалося завантажити заклади.'));
+        if (isActive && !controller.signal.aborted) {
+          setError(
+            apiErrorMessage(failure, 'Не вдалося завантажити заклади.'),
+          );
         }
       } finally {
-        if (isActive) {
-          setIsLoading(false);
-        }
+        if (isActive) setIsLoading(false);
       }
     }
 
@@ -132,7 +145,7 @@ function Restaurants({ session }) {
       isActive = false;
       controller.abort();
     };
-  }, [city, reloadKey]);
+  }, [city, userCoords, reloadKey]);
 
   useEffect(() => {
     if (!session || (!city && !userCoords)) return undefined;
@@ -178,29 +191,6 @@ function Restaurants({ session }) {
     setSearchParams(new URLSearchParams(), { replace: true });
   }
 
-  function requestGeolocation() {
-    if (!navigator.geolocation) {
-      setGeoStatus('Браузер не підтримує геолокацію. Оберіть місто вручну.');
-      return;
-    }
-
-    setGeoStatus('Визначаємо ваше місцезнаходження…');
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setUserCoords({
-          lat: position.coords.latitude,
-          lon: position.coords.longitude,
-        });
-        setRecommendedPage(1);
-        setGeoStatus('Геолокацію визначено.');
-        updateParam('sort', 'distance');
-      },
-      () => {
-        setGeoStatus('Доступ до геолокації відхилено. Оберіть місто вручну.');
-      },
-      { timeout: 8000 }
-    );
-  }
 
   const enrichedRestaurants = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase('uk-UA');
@@ -209,23 +199,10 @@ function Restaurants({ session }) {
 
     const list = restaurants
       .filter((restaurant) => !blacklistedIds.has(Number(restaurant.id)))
-      .map((restaurant) => {
-        const hasCoords = restaurant.latitude != null && restaurant.longitude != null;
-        const distanceKm =
-          userCoords && hasCoords
-            ? haversineKm(
-                userCoords.lat,
-                userCoords.lon,
-                Number(restaurant.latitude),
-                Number(restaurant.longitude)
-              )
-            : null;
-        return {
+      .map((restaurant) => ({
           ...restaurant,
           previewImageUrl: previewMap.get(restaurant.id) || null,
-          distanceKm,
-        };
-      })
+        }))
       .filter((restaurant) => {
         if (normalizedSearch) {
           const haystack = [
@@ -245,8 +222,11 @@ function Restaurants({ session }) {
           if (openState === false) return false;
         }
 
-        if (userCoords && Number.isFinite(maxDist) && maxDist < 10) {
-          if (restaurant.distanceKm != null && restaurant.distanceKm > maxDist) {
+        if (userCoords && Number.isFinite(maxDist)) {
+          if (
+            restaurant.distanceKm == null ||
+            restaurant.distanceKm > maxDist
+          ) {
             return false;
           }
         }
@@ -291,12 +271,13 @@ function Restaurants({ session }) {
         <div className="restaurants-location-bar__info">
           <span className="restaurants-location-bar__pin" aria-hidden="true">◎</span>
           <div className="restaurants-location-bar__field">
-            <label htmlFor="restaurant-city">Місто або адреса</label>
+            <label htmlFor="restaurant-city">Місто</label>
             <select
               id="restaurant-city"
               className="restaurants-location-bar__select"
               value={city}
               onChange={(event) => {
+                clearLocation();
                 setRecommendedPage(1);
                 updateParam('city', event.target.value);
               }}
@@ -315,9 +296,14 @@ function Restaurants({ session }) {
         <button
           type="button"
           className="restaurants-location-bar__btn"
-          onClick={requestGeolocation}
+          disabled={isLocating}
+          onClick={() => {
+            setRecommendedPage(1);
+            requestLocation();
+            updateParam('sort', 'distance');
+          }}
         >
-          ◎ Визначити місцезнаходження
+          {isLocating ? 'Визначаємо…' : 'Визначити місцезнаходження'}
         </button>
       </section>
 
@@ -429,6 +415,7 @@ function Restaurants({ session }) {
             <label htmlFor="restaurant-distance">
               Відстань: до {maxDistanceParam} км
             </label>
+
             <input
               id="restaurant-distance"
               type="range"
@@ -436,8 +423,17 @@ function Restaurants({ session }) {
               max="10"
               step="1"
               value={Number(maxDistanceParam) || 10}
-              onChange={(event) => updateParam('maxDistance', event.target.value)}
+              disabled={!userCoords || isLocating}
+              onChange={(event) =>
+                updateParam('maxDistance', event.target.value)
+              }
             />
+
+            {!userCoords && (
+              <small>
+                Визначте місцезнаходження для пошуку за відстанню.
+              </small>
+            )}
           </div>
 
           <label className="restaurants-open-pill">
@@ -477,12 +473,18 @@ function Restaurants({ session }) {
           value={sortBy}
           onChange={(event) => updateParam('sort', event.target.value === 'name' ? '' : event.target.value)}
         >
-          <option value="name">За рейтингом</option>
+          <option value="name">За назвою (А–Я)</option>
           <option value="distance">За відстанню</option>
           <option value="name_desc">За назвою (Я–А)</option>
         </select>
       </div>
 
+      {!isLoading && !error && enrichedRestaurants.length > 0 && (
+        <RestaurantsMap
+          restaurants={enrichedRestaurants}
+          userCoords={userCoords}
+        />
+      )}
       {isLoading ? (
         <div className="restaurants-page__message" role="status">
           Завантажуємо заклади…
