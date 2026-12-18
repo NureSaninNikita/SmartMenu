@@ -590,3 +590,16 @@
 .system-admin .admin-page__navigation {
   flex-wrap: wrap;
 }
+
+.admin-restaurants__table .admin-table__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  width: 260px;
+  min-width: 0;
+}
+
+.admin-restaurants__table .admin-table__actions .admin-button {
+  width: 100%;
+  white-space: normal;
+}
