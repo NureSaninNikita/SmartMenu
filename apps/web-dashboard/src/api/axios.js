@@ -9,6 +9,9 @@ const api = axios.create({
 
 api.interceptors.request.use((config) => {
   const token = readSession()?.token;
+  if (config.expectedSessionToken && config.expectedSessionToken !== token) {
+    throw new axios.CanceledError('Session changed');
+  }
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -16,8 +19,9 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && error.config?.headers?.Authorization) {
-      clearSession();
+    if (error.response?.status === 401) {
+      const token = readSession()?.token;
+      if (token && error.config?.headers?.Authorization === `Bearer ${token}`) clearSession();
     }
     return Promise.reject(error);
   },

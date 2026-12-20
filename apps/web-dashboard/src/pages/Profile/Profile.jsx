@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import reviewService from '../../services/reviewService';
 import MyReviews from './MyReviews';
+import ProfileEditor from './ProfileEditor';
+import UserAvatar from '../../components/UserAvatar/UserAvatar';
+import { imageUrl } from '../../services/dishesService';
 
 import {
   PREFS_CHANGE_EVENT,
@@ -32,11 +35,6 @@ function Profile({ session, onLogout }) {
 
   const tabParam = searchParams.get('tab');
   const activeTab = PROFILE_TABS.some((t) => t.id === tabParam) ? tabParam : 'profile';
-
-  const [editName, setEditName] = useState(`${user.firstName || ''} ${user.lastName || ''}`.trim());
-  const [editEmail, setEditEmail] = useState(user.email || '');
-  const [avatarFileName, setAvatarFileName] = useState('');
-  const [profileNotice, setProfileNotice] = useState('');
 
   const [reviews, setReviews] = useState([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
@@ -83,13 +81,6 @@ function Profile({ session, onLogout }) {
     setSearchParams(
       tab === 'profile' ? new URLSearchParams() : new URLSearchParams({ tab }),
       { replace: true }
-    );
-  }
-
-  function handleProfileSave(event) {
-    event.preventDefault();
-    setProfileNotice(
-      'Збереження змін профілю та аватару на сервері буде активовано після додавання ендпоінту оновлення профілю у бекенді.'
     );
   }
 
@@ -146,9 +137,11 @@ function Profile({ session, onLogout }) {
       <div className="profile-layout">
         <aside className="profile-sidebar">
           <div className="profile-sidebar__user">
-            <span className="profile-sidebar__avatar sm-serif" aria-hidden="true">
-              {initial}
-            </span>
+            <UserAvatar
+              className="profile-sidebar__avatar sm-serif"
+              initial={initial}
+              src={imageUrl(user.avatarUrl)}
+            />
             <h2 className="profile-sidebar__name sm-serif">{fullName}</h2>
             <p className="profile-sidebar__email">{user.email || 'Email не вказано'}</p>
           </div>
@@ -197,59 +190,7 @@ function Profile({ session, onLogout }) {
               <span className="sm-eyebrow">Особисті дані</span>
               <h2 className="profile-panel__title">Редагування профілю</h2>
 
-              <form className="profile-edit-form" onSubmit={handleProfileSave}>
-                <div className="profile-field">
-                  <label htmlFor="profile-name">Ім’я</label>
-                  <input
-                    id="profile-name"
-                    type="text"
-                    value={editName}
-                    onChange={(event) => {
-                      setEditName(event.target.value);
-                      setProfileNotice('');
-                    }}
-                  />
-                </div>
-
-                <div className="profile-field">
-                  <label htmlFor="profile-email">Email</label>
-                  <input
-                    id="profile-email"
-                    type="email"
-                    value={editEmail}
-                    onChange={(event) => {
-                      setEditEmail(event.target.value);
-                      setProfileNotice('');
-                    }}
-                  />
-                </div>
-
-                <div className="profile-field">
-                  <label htmlFor="profile-avatar">Аватар</label>
-                  <label className="profile-avatar-upload" htmlFor="profile-avatar">
-                    <input
-                      id="profile-avatar"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={(event) => {
-                        setAvatarFileName(event.target.files?.[0]?.name || '');
-                        setProfileNotice('');
-                      }}
-                    />
-                    <span>{avatarFileName || 'Обрати зображення'}</span>
-                  </label>
-                </div>
-
-                {profileNotice && (
-                  <p className="profile-notice" role="status">
-                    {profileNotice}
-                  </p>
-                )}
-
-                <button type="submit" className="profile-save-btn">
-                  Зберегти профіль
-                </button>
-              </form>
+              <ProfileEditor key={user.id} session={session} />
 
               {user.restaurantIds?.length > 0 && (
                 <div className="profile-restaurants-box">
