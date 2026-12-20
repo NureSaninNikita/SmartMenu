@@ -120,7 +120,7 @@ private fun SmartMenuAppRoot(
         }
     }
 
-    // Обробка вхідного QR / App Link без вимоги авторизації (FR-3, 4.12)
+    // Обробка вхідного QR / App Link без вимоги авторизації
     LaunchedEffect(deepLinkTarget) {
         val target = deepLinkTarget ?: return@LaunchedEffect
         onConsumeDeepLink()
