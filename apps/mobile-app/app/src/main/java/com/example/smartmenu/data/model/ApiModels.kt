@@ -45,9 +45,7 @@ data class UserSession(
     val isRestaurantAdmin: Boolean get() = role == UserRole.RESTAURANT_ADMIN && restaurantIds.isNotEmpty()
 }
 
-// ==========================================
 // AUTH & PROFILE
-// ==========================================
 data class RegisterRequestDto(
     val firstName: String,
     val lastName: String,
@@ -89,9 +87,7 @@ data class ProfileUpdateRequestDto(
     val phoneNumber: String?
 )
 
-// ==========================================
 // RESTAURANTS & SEARCH
-// ==========================================
 data class RestaurantDto(
     val id: Int,
     val name: String,
@@ -160,9 +156,7 @@ data class RestaurantMenuDishDto(
     val imageUrl: String?
 )
 
-// ==========================================
 // DISHES, SEARCH & RECOMMENDATIONS
-// ==========================================
 data class DishSearchItemDto(
     val id: Int,
     val restaurantId: Int,
@@ -239,9 +233,7 @@ data class RecommendationResponseDto(
     val items: List<RecommendationDishDto> = emptyList()
 )
 
-// ==========================================
 // RATINGS & REVIEWS
-// ==========================================
 data class DishRatingRequestDto(
     val value: Int
 )
@@ -299,9 +291,7 @@ data class ReviewTextRequestDto(
     val text: String
 )
 
-// ==========================================
 // ADMIN: CATEGORIES, DISHES, STOP-LIST, PHOTOS, ANALYTICS
-// ==========================================
 data class MenuCategoryDto(
     val id: Int,
     val restaurantId: Int,
@@ -401,9 +391,7 @@ data class RatingAnalyticsResponseDto(
     val dishes: List<RatingAnalyticsDishDto> = emptyList()
 )
 
-// ==========================================
-// RECOMMENDATION ANALYTICS (4.18)
-// ==========================================
+// RECOMMENDATION ANALYTICS
 data class RecommendationImpressionRequestDto(
     val clientEventId: String,
     val dishId: Int,
@@ -438,9 +426,7 @@ data class RecommendationAnalyticsResponseDto(
     val dishes: List<RecommendationAnalyticsDishDto> = emptyList()
 )
 
-// ==========================================
 // ERROR DETAILS (ASP.NET Core ProblemDetails)
-// ==========================================
 data class ProblemDetailsDto(
     val status: Int? = null,
     val title: String? = null,
