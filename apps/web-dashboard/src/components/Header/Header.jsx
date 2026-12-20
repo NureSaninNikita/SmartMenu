@@ -1,5 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import './Header.css';
+import UserAvatar from '../UserAvatar/UserAvatar';
+import { imageUrl } from '../../services/dishesService';
 
 export function SmartMenuMark({ inverted = false }) {
   return (
@@ -98,9 +100,11 @@ function Header({ session, onLogout, onOpenAuth }) {
                 }
                 aria-label={`Особистий кабінет: ${name}`}
               >
-                <span className="header__avatar" aria-hidden="true">
-                  {initial}
-                </span>
+                <UserAvatar
+                  className="header__avatar"
+                  initial={initial}
+                  src={imageUrl(user.avatarUrl)}
+                />
                 <span className="header__user-name">{name}</span>
               </NavLink>
 
