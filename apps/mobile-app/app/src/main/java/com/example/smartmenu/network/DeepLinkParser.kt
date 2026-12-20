@@ -22,7 +22,6 @@ object DeepLinkParser {
         val segments = uri.pathSegments.orEmpty()
         val host = uri.host?.lowercase().orEmpty()
 
-        // smartmenu://restaurants/12 або smartmenu://menu/12
         if (uri.scheme.equals("smartmenu", ignoreCase = true)) {
             if (host == "restaurants" || host == "menu") {
                 val id = segments.firstOrNull()?.toIntOrNull()
@@ -39,7 +38,6 @@ object DeepLinkParser {
             }
         }
 
-        // https://.../restaurants/{id}[/menu|/dishes/{dishId}]
         val restIdx = segments.indexOfFirst {
             it.equals("restaurants", ignoreCase = true) || it.equals("restaurant", ignoreCase = true)
         }
