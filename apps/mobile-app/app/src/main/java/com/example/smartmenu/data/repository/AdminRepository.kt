@@ -16,7 +16,7 @@ class AdminRepository(
             api.getRestaurantById(restaurantId)
         }
 
-    // ---------- CATEGORIES (4.5 / FR-12) ----------
+    // CATEGORIES
     suspend fun getCategories(restaurantId: Int): RepoResult<List<MenuCategoryDto>> =
         safeApiCall("Не вдалося завантажити категорії меню.") {
             api.getAdminCategories(restaurantId = restaurantId, includeInactive = false)
@@ -76,7 +76,7 @@ class AdminRepository(
             }
         }
 
-    // ---------- DISHES, AVAILABILITY, ARCHIVE, PHOTOS (4.6, 4.8, 4.11) ----------
+    // DISHES, AVAILABILITY, ARCHIVE, PHOTOS
     suspend fun getDishes(restaurantId: Int): RepoResult<List<AdminDishDto>> =
         safeApiCall("Не вдалося завантажити список страв.") {
             api.getAdminDishes(restaurantId)
@@ -152,7 +152,7 @@ class AdminRepository(
             }
         }
 
-    // ---------- INGREDIENTS ----------
+    // INGREDIENTS
     suspend fun getAllIngredients(): RepoResult<List<DishIngredientDto>> =
         safeApiCall("Не вдалося завантажити інгредієнти.") {
             api.getAllIngredients()
@@ -163,7 +163,7 @@ class AdminRepository(
             api.createIngredient(CreateIngredientRequestDto(name = name.trim()))
         }
 
-    // ---------- ANALYTICS (4.18 / FR-15) ----------
+    // ANALYTICS
     suspend fun getRatingAnalytics(
         restaurantId: Int,
         fromIso: String,
