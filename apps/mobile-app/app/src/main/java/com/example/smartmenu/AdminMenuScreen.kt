@@ -60,7 +60,7 @@ fun AdminMenuScreen(
     onBack: () -> Unit,
     onShowToast: (ToastMessage) -> Unit
 ) {
-    // Рольова перевірка доступу + екран 403 за прототипом (4.4 / IR-1)
+    // Рольова перевірка доступу + екран 403 за прототипом
     if (currentSession == null || !currentSession.isRestaurantAdmin) {
         AccessDeniedScreen(
             title = "Доступ заборонено",
@@ -135,7 +135,7 @@ fun AdminMenuScreen(
 
     LaunchedEffect(activeRestaurantId) { loadAdminData() }
 
-    // Автоматичне відновлення при поверненні мережі (4.16)
+    // Автоматичне відновлення при поверненні мережі
     LaunchedEffect(isOnline) {
         if (isOnline && loadError != null) {
             loadAdminData()
@@ -284,9 +284,8 @@ fun AdminMenuScreen(
     }
 }
 
-// ==========================================
-// ВКЛАДКА 1: КЕРУВАННЯ КАТЕГОРІЯМИ (4.5 / FR-12)
-// ==========================================
+
+// КЕРУВАННЯ КАТЕГОРІЯМИ
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AdminCategoriesTab(
@@ -475,7 +474,7 @@ private fun AdminCategoriesTab(
         }
     }
 
-    // ModalBottomSheet створення / редагування категорії (відповідає прототипам 155604 та 155616)
+    // ModalBottomSheet створення / редагування категорії
     if (showCreateSheet) {
         val currentEdit = editingCategory
         val totalLinkedDishes = currentEdit?.let { dishCountByCategory[it.id] ?: 0 } ?: 0
@@ -702,9 +701,7 @@ private fun AdminCategoriesTab(
     }
 }
 
-// ==========================================
-// ВКЛАДКА 2: КЕРУВАННЯ СТРАВАМИ, СТОП-ЛИСТОМ ТА АРХІВОМ (4.6, 4.8, 4.11)
-// ==========================================
+// КЕРУВАННЯ СТРАВАМИ, СТОП-ЛИСТОМ ТА АРХІВОМ
 @Composable
 private fun AdminDishesTab(
     container: AppContainer,
@@ -761,7 +758,7 @@ private fun AdminDishesTab(
                     )
                 }
 
-                // Горизонтальні фільтри (з прототипу: Усі | Категорії... | Стоп-лист | Архів)
+                // Горизонтальні фільтри
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -920,7 +917,7 @@ private fun AdminDishesTab(
 
                         HorizontalDivider(color = SmartMenuColors.BorderSubtle)
 
-                        // Нижній рядок картки страви (з прототипу: тумблер доступності + Редагувати + Архів)
+                        // Нижній рядок картки страви
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1077,7 +1074,7 @@ private fun AdminDishesTab(
         )
     }
 
-    // Підтвердження архівування страви (4.11 / FR-13)
+    // Підтвердження архівування страви
     if (dishToArchive != null) {
         val target = dishToArchive!!
         AlertDialog(
@@ -1124,9 +1121,8 @@ private fun AdminDishesTab(
     }
 }
 
-// ==========================================
-// ФОРМА ДОДАВАННЯ / РЕДАГУВАННЯ СТРАВИ (4.6) У СТИЛІ ПРОТОТИПУ 155555
-// ==========================================
+
+// ФОРМА ДОДАВАННЯ / РЕДАГУВАННЯ СТРАВИ
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun DishEditorModalSheet(
@@ -1171,7 +1167,7 @@ private fun DishEditorModalSheet(
     var newIngredientInput by remember { mutableStateOf("") }
     var isAddingIngredient by remember { mutableStateOf(false) }
 
-    // Фото страви (до 3 слотів: позиції 1, 2, 3)
+    // Фото страви
     var existingPhotos by remember(initialDish?.id) { mutableStateOf(initialDish?.photos.orEmpty()) }
     val queuedLocalPhotos = remember(initialDish?.id) { mutableStateMapOf<Int, Uri>() }
     var activePhotoSlot by remember { mutableIntStateOf(1) }
@@ -1420,7 +1416,7 @@ private fun DishEditorModalSheet(
                 }
             }
 
-            // Фотографії страви (до 3 шт., до 5 МБ, JPEG/PNG/WebP — SRS 2.4 / FR-13)
+            // Фотографії страви (до 3 шт., до 5 МБ, JPEG/PNG/WebP)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1572,7 +1568,7 @@ private fun DishEditorModalSheet(
                 Text(nutritionError!!, color = SmartMenuColors.Error, fontSize = 12.sp)
             }
 
-            // Перемикач доступності (з прототипу 155555)
+            // Перемикач доступності
             Surface(
                 color = SmartMenuColors.SurfaceCard,
                 shape = RoundedCornerShape(14.dp),
@@ -1695,9 +1691,7 @@ private fun DishEditorModalSheet(
     }
 }
 
-// ==========================================
-// ВКЛАДКА 3: АНАЛІТИКА ЗАКЛАДУ ТА ЕФЕКТИВНІСТЬ РЕКОМЕНДАЦІЙ (4.18 / FR-15)
-// ==========================================
+// АНАЛІТИКА ЗАКЛАДУ ТА ЕФЕКТИВНІСТЬ РЕКОМЕНДАЦІЙ
 @Composable
 private fun AdminAnalyticsTab(
     container: AppContainer,
@@ -1777,7 +1771,7 @@ private fun AdminAnalyticsTab(
         if (isLoading) {
             item { LoadingStateView("Розрахунок аналітики за $selectedDays днів...") }
         } else {
-            // Блок ефективності рекомендацій (4.18)
+            // Блок ефективності рекомендацій
             item {
                 Text("ЕФЕКТИВНІСТЬ РЕКОМЕНДАЦІЙ", style = MaterialTheme.typography.labelSmall)
             }
@@ -1818,7 +1812,7 @@ private fun AdminAnalyticsTab(
                 }
             }
 
-            // Блок оцінок та популярності страв (FR-15)
+            // Блок оцінок та популярності страв
             item {
                 Text("ОЦІНКИ ТА ПОПУЛЯРНІСТЬ СТРАВ", style = MaterialTheme.typography.labelSmall)
             }
