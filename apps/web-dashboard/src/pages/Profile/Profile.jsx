@@ -54,7 +54,7 @@ function Profile({ session, onLogout }) {
 
 
   useEffect(() => {
-    if (activeTab !== 'reviews' && activeTab !== 'ratings') return undefined;
+    if (activeTab !== 'ratings') return undefined;
     let active = true;
 
     async function fetchInitial() {
