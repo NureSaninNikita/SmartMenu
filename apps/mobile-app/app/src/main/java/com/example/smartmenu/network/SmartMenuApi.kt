@@ -7,7 +7,7 @@ import retrofit2.http.*
 
 interface SmartMenuApi {
 
-    // ---------- AUTH & PROFILE ----------
+    // AUTH & PROFILE
     @POST("auth/register")
     suspend fun register(@Body request: RegisterRequestDto): AuthUserDto
 
@@ -30,7 +30,7 @@ interface SmartMenuApi {
     @DELETE("auth/me/avatar")
     suspend fun deleteAvatar(): AuthUserDto
 
-    // ---------- RESTAURANTS ----------
+    // RESTAURANTS
     @GET("restaurants")
     suspend fun getRestaurants(@Query("city") city: String? = null): List<RestaurantDto>
 
@@ -58,7 +58,7 @@ interface SmartMenuApi {
         @Query("pageSize") pageSize: Int = 10
     ): RestaurantRecommendationPageDto
 
-    // ---------- DISHES & SEARCH ----------
+    // DISHES & SEARCH
     @GET("dishes/random")
     suspend fun getRandomDish(): DishDetailsDto
 
@@ -84,7 +84,7 @@ interface SmartMenuApi {
     @POST("ingredients")
     suspend fun createIngredient(@Body request: CreateIngredientRequestDto): DishIngredientDto
 
-    // ---------- RECOMMENDATIONS & ANALYTICS ----------
+    // RECOMMENDATIONS & ANALYTICS
     @GET("restaurants/{restaurantId}/recommendations")
     suspend fun getDishRecommendations(
         @Path("restaurantId") restaurantId: Int
@@ -100,7 +100,7 @@ interface SmartMenuApi {
         @Path("impressionId") impressionId: Int
     ): Response<Unit>
 
-    // ---------- RATINGS & REVIEWS ----------
+    // RATINGS & REVIEWS
     @GET("dishes/{dishId}/rating")
     suspend fun getMyDishRating(@Path("dishId") dishId: Int): DishRatingResponseDto
 
@@ -148,7 +148,7 @@ interface SmartMenuApi {
     @DELETE("reviews/{reviewId}")
     suspend fun deleteReview(@Path("reviewId") reviewId: Int): Response<Unit>
 
-    // ---------- ADMIN: CATEGORIES, DISHES, AVAILABILITY, PHOTOS, ANALYTICS ----------
+    // ADMIN: CATEGORIES, DISHES, AVAILABILITY, PHOTOS, ANALYTICS
     @GET("admin/restaurants/{restaurantId}/categories")
     suspend fun getAdminCategories(
         @Path("restaurantId") restaurantId: Int,
