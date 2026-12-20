@@ -1,162 +1,241 @@
+.my-reviews__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 18px;
+}
+
+.my-reviews__header h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.my-reviews__count {
+  color: var(--muted);
+  font-size: 14px;
+}
+
 .my-reviews-list {
-  gap: 16px;
+  gap: 12px;
+  margin: 0;
 }
 
 .feedback-item.my-review {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px;
-  gap: 14px 24px;
-  padding: 20px;
-}
-
-.my-review__body {
+  gap: 8px;
+  padding: 24px;
+  border-radius: 16px;
   min-width: 0;
 }
 
 .my-review__heading {
   display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.my-review__heading-main {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px 16px;
-}
-
-.my-review__kind {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.my-review__meta {
-  margin: 0;
-  font-size: 11px;
+  min-width: 0;
+  gap: 8px;
 }
 
 .my-review__title {
-  margin: 8px 0 5px;
+  margin: 0;
   color: var(--ink);
   font-size: 18px;
-  line-height: 1.35;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
 .my-review__title a {
-  color: inherit;
+  color: var(--primary);
   text-decoration: none;
 }
 
 .my-review__title a:hover {
-  color: var(--primary);
   text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
-.my-review__restaurant {
+.my-review__status {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--selected);
   color: var(--muted);
   font-size: 12px;
-  text-decoration: none;
 }
 
-.my-review__restaurant:hover {
+.my-review__actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.my-review__icon-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
   color: var(--primary);
-  text-decoration: underline;
+  cursor: pointer;
 }
 
-.my-review .my-review__text {
-  margin: 12px 0 0;
+.my-review__icon-button:hover {
+  background: var(--selected);
+}
+
+.my-review__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
   font-size: 13px;
-  line-height: 1.6;
+}
+
+.my-review__rating {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.my-review__text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.my-review__image-link {
-  display: block;
-  align-self: start;
-  overflow: hidden;
-  border-radius: 10px;
-}
-
-.my-review__image {
-  display: block;
-  width: 150px;
-  height: 120px;
-  object-fit: cover;
+.my-review__unavailable {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   background: var(--selected);
-}
-
-.my-review__image--empty {
-  display: grid;
-  place-items: center;
-  padding: 8px;
-  box-sizing: border-box;
   color: var(--muted);
-  font-size: 11px;
-  text-align: center;
+  cursor: not-allowed;
+  font: inherit;
+  font-size: 13px;
 }
 
-.my-review__rating,
-.my-review__actions {
-  grid-column: 1 / -1;
-  min-width: 0;
+.my-reviews__success {
+  margin: 0 0 12px;
+  background: var(--selected);
+  color: var(--ink);
 }
 
-.my-review__rating .feedback-rating-inline {
+.my-reviews__empty {
   margin: 0;
-  padding: 0;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--muted);
+  font-size: 14px;
 }
 
-.my-review__rating .feedback-rating-inline__form {
+.my-reviews__error p {
+  margin: 4px 0 12px;
+  font-weight: 400;
+}
+
+.my-reviews-pagination {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-start;
-  gap: 10px 16px;
+  gap: 14px;
+  margin-top: 16px;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 13px;
 }
 
-.my-review__rating .feedback-rating-inline__label {
-  font-size: 12px;
+.my-reviews-pagination .feedback-btn {
+  min-height: 42px;
+  padding: 10px 16px;
 }
 
-.my-review__rating .feedback-rating-inline__submit {
-  padding: 9px 14px;
-  font-size: 12px;
+.my-reviews button:focus-visible,
+.my-reviews a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
 }
 
-.my-review__actions .feedback-item__actions {
-  margin-top: 0;
-  padding-top: 12px;
+.review-history-fields {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
 }
 
-.my-review__actions .feedback-btn {
-  padding: 8px 12px;
-  font-size: 12px;
+.review-history-rating-field,
+.review-history-fields label {
+  display: grid;
+  gap: 5px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.my-review a:focus-visible {
-  outline: 3px solid var(--primary);
-  outline-offset: 4px;
+.review-history-fields input,
+.review-history-fields textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
 }
 
-@media (max-width: 650px) {
+.review-history-fields textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+.review-history-fields input:focus,
+.review-history-fields textarea:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.review-history-fields input:disabled {
+  background: var(--selected);
+  color: var(--muted);
+}
+
+.review-history-fields small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+@media (max-width: 480px) {
   .feedback-item.my-review {
-    grid-template-columns: minmax(0, 1fr) 88px;
-    gap: 12px;
     padding: 16px;
-  }
-
-  .my-review__image {
-    width: 88px;
-    height: 88px;
-  }
-
-  .my-review__heading {
-    align-items: flex-start;
-    flex-direction: column;
   }
 
   .my-review__title {
     font-size: 16px;
   }
+
+  .my-review__actions {
+    gap: 2px;
+  }
 }
-
-

@@ -17,6 +17,13 @@ const reviewService = {
     const { data } = await api.get('/reviews/mine');
     return data;
   },
+  async getMyReviewHistory({ page, pageSize, signal }) {
+    const { data } = await api.get('/reviews/mine/history', {
+      params: { page, pageSize },
+      signal,
+    });
+    return data;
+  },
   async createDishReview(dishId, text) {
     const { data } = await api.post(
       `/dishes/${encodeURIComponent(dishId)}/reviews`, { text }
