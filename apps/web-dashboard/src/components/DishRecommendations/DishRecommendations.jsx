@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import TrackedRecommendationLink from './TrackedRecommendationLink';
 import dishesService from '../../services/dishesService';
 import { apiErrorMessage } from '../../services/apiError';
 import './DishRecommendations.css';
@@ -271,11 +271,14 @@ function DishRecommendations({
               {visibleItems.map((item) => {
                 const targetRestaurantId = item.restaurantId ?? restaurantId;
                 return (
-                  <li key={item.id}>
-                    <Link
-                      to={`/restaurants/${targetRestaurantId}/dishes/${item.id}`}
-                      className="dish-recs__card"
-                    >
+                    <li key={`${sessionToken}:${data.kind}:${item.id}`}>
+                        <TrackedRecommendationLink
+                          dishId={item.id}
+                          kind={data.kind}
+                          token={sessionToken}
+                          to={`/restaurants/${targetRestaurantId}/dishes/${item.id}`}
+                          className="dish-recs__card"
+                        >
                       <div className="dish-recs__thumb">
                         {item.imageUrl ? (
                           <img src={item.imageUrl} alt={item.title} loading="lazy" />
@@ -304,7 +307,7 @@ function DishRecommendations({
                       <span className="dish-recs__card-arrow" aria-hidden="true">
                         →
                       </span>
-                    </Link>
+                      </TrackedRecommendationLink>
                   </li>
                 );
               })}

@@ -198,3 +198,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.restaurant-analytics__recommendations {
+  margin-bottom: 32px;
+}

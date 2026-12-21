@@ -5,6 +5,7 @@ import restaurantsService from '../../services/restaurantsService';
 import { apiErrorMessage } from '../../services/apiError';
 import '../SystemAdmin/SystemAdmin.css';
 import './RestaurantAnalytics.css';
+import RecommendationAnalytics from './RecommendationAnalytics';
 
 const numberFormatter = new Intl.NumberFormat('uk-UA');
 
@@ -243,6 +244,8 @@ function AnalyticsPanel({ restaurantId }) {
     setRevision((current) => current + 1);
   }
 
+  const range = requestPeriod(period);
+
   return (
     <>
       <form className="restaurant-analytics__filter-bar" onSubmit={applyPeriod}>
@@ -304,6 +307,14 @@ function AnalyticsPanel({ restaurantId }) {
           {error}
         </p>
       )}
+
+
+      <RecommendationAnalytics
+        key={`recommendations-${restaurantId}-${period.from}-${period.to}-${revision}`}
+        restaurantId={restaurantId}
+        from={range.from}
+        to={range.to}
+      />
 
       <RatingResults
         key={`${restaurantId}-${period.from}-${period.to}-${revision}`}

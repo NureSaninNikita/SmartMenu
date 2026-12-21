@@ -12,6 +12,18 @@ const restaurantAnalyticsService = {
 
     return data;
   },
+
+  async getRecommendations(restaurantId, from, to, signal) {
+    const { data } = await api.get(
+      `/admin/restaurants/${encodeURIComponent(restaurantId)}/recommendation-analytics`,
+      {
+        params: { from, to },
+        signal,
+      },
+    );
+
+    return data;
+  },
 };
 
 export default restaurantAnalyticsService;
