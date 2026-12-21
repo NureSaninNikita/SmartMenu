@@ -3,7 +3,6 @@ package com.example.smartmenu.network
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.util.Log
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -24,7 +23,6 @@ sealed interface GoogleSignInResult {
 
 object GoogleSignInHelper {
 
-    private const val TAG = "GoogleSignInHelper"
 
     fun isConfigured(): Boolean = BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()
 
@@ -64,7 +62,6 @@ object GoogleSignInHelper {
             }
         } catch (e: GetCredentialCancellationException) {
             val details = e.errorMessage?.toString().orEmpty()
-            Log.w(TAG, "GetCredentialCancellationException: $details", e)
             if (details.contains("28444", ignoreCase = true) ||
                 details.contains("Developer console", ignoreCase = true) ||
                 details.contains("not set up", ignoreCase = true)
@@ -76,21 +73,16 @@ object GoogleSignInHelper {
                 GoogleSignInResult.Cancelled
             }
         } catch (e: NoCredentialException) {
-            Log.w(TAG, "NoCredentialException: ${e.errorMessage}", e)
             GoogleSignInResult.Error(
                 "Не знайдено доступних облікових даних Google. Перевірте акаунт у налаштуваннях Android та SHA-1 в Google Cloud, або увійдіть за паролем."
             )
         } catch (e: GoogleIdTokenParsingException) {
-            Log.w(TAG, "GoogleIdTokenParsingException", e)
             GoogleSignInResult.Error("Помилка обробки токена Google. Спробуйте ще раз.")
         } catch (e: GetCredentialException) {
-            Log.w(TAG, "GetCredentialException (${e.type}): ${e.errorMessage}", e)
             GoogleSignInResult.Error(
-                e.errorMessage?.toString()?.takeIf { it.isNotBlank() }
-                    ?: "Сервіс Google-авторизації тимчасово недоступний. Ви можете увійти за паролем."
+                "Сервіс Google-авторизації тимчасово недоступний. Ви можете увійти за паролем."
             )
         } catch (e: Exception) {
-            Log.e(TAG, "Unexpected Google Sign-In failure", e)
             GoogleSignInResult.Error("Не вдалося виконати вхід через Google. Спробуйте пізніше або скористайтеся паролем.")
         }
     }

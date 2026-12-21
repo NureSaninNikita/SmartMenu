@@ -4,7 +4,6 @@ import com.example.smartmenu.BuildConfig
 import okhttp3.Dns
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.net.Inet4Address
@@ -38,26 +37,22 @@ object ApiClient {
         }
     }
 
-    private fun buildApi(sessionManager: SessionManager): SmartMenuApi {
-        val authInterceptor = Interceptor { chain ->
-            val original = chain.request()
-            val token = sessionManager.getToken()
-            val request = if (!token.isNullOrBlank()) {
-                original.newBuilder()
-                    .header("Authorization", "Bearer $token")
-                    .build()
-            } else {
-                original
-            }
+    private fun authInterceptor(sessionManager: SessionManager) = Interceptor { chain ->
+        val original = chain.request()
+        val token = sessionManager.getToken()
+        val request = if (token != null) {
+            original.newBuilder().header("Authorization", "Bearer $token").build()
+        } else original
 
-            val response = chain.proceed(request)
-
-            if (response.code == 401 && request.header("Authorization") != null) {
-                sessionManager.clearSession(expired = true)
-            }
-            response
+        val response = chain.proceed(request)
+        // 403 не завершує сесію. Пізня відповідь 401 стосується лише старого токена.
+        if (response.code == 401 && token != null) {
+            sessionManager.expireIfCurrent(token)
         }
+        response
+    }
 
+    internal fun httpClient(sessionManager: SessionManager): OkHttpClient {
         // Спочатку пробуємо IPv4 (усуває зависання IPv6 на Android Emulator), IPv6 лишається як fallback
         val ipv4FirstDns = object : Dns {
             override fun lookup(hostname: String): List<InetAddress> {
@@ -65,26 +60,20 @@ object ApiClient {
             }
         }
 
-        val okHttpBuilder = OkHttpClient.Builder()
+        return OkHttpClient.Builder()
             .dns(ipv4FirstDns)
             .connectTimeout(25, TimeUnit.SECONDS)
             .readTimeout(45, TimeUnit.SECONDS)
             .writeTimeout(45, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
-            .addInterceptor(authInterceptor)
+            .addInterceptor(authInterceptor(sessionManager))
+            .build()
+    }
 
-        if (BuildConfig.DEBUG) {
-            val logging = HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.BASIC
-                redactHeader("Authorization")
-                redactHeader("Cookie")
-            }
-            okHttpBuilder.addInterceptor(logging)
-        }
-
+    private fun buildApi(sessionManager: SessionManager): SmartMenuApi {
         return Retrofit.Builder()
             .baseUrl(baseUrl)
-            .client(okHttpBuilder.build())
+            .client(httpClient(sessionManager))
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(SmartMenuApi::class.java)

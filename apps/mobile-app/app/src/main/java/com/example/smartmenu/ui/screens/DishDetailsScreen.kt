@@ -55,14 +55,15 @@ fun DishDetailsScreen(
     var myRating by remember(dishId, currentSession?.id) { mutableStateOf<Int?>(null) }
     var isRatingBusy by remember { mutableStateOf(false) }
 
+    val pager = rememberReviewPager(container.menuRepository, currentSession?.id, isOnline, dishId = dishId)
     // Незалежна форма текстового відгуку (FR-9 / 4.9, 4.10)
-    var reviewText by remember(dishId) { mutableStateOf("") }
-    var editingReviewId by remember(dishId) { mutableStateOf<Int?>(null) }
-    var reviewFormError by remember { mutableStateOf<String?>(null) }
-    var isSubmittingReview by remember { mutableStateOf(false) }
+    var reviewText by remember(pager) { mutableStateOf("") }
+    var editingReviewId by remember(pager) { mutableStateOf<Int?>(null) }
+    var reviewFormError by remember(pager) { mutableStateOf<String?>(null) }
+    var isSubmittingReview by remember(pager) { mutableStateOf(false) }
 
-    var deletingReview by remember { mutableStateOf<ReviewDto?>(null) }
-    var isDeletingReview by remember { mutableStateOf(false) }
+    var deletingReview by remember(pager) { mutableStateOf<ReviewDto?>(null) }
+    var isDeletingReview by remember(pager) { mutableStateOf(false) }
 
     fun loadDish(silent: Boolean = false) {
         if (!silent) isLoading = true
@@ -484,6 +485,7 @@ fun DishDetailsScreen(
                                                         myRating = star
                                                         isRatingBusy = false
                                                         onShowToast(ToastMessage("Оцінку $star/5 збережено.", ToastType.SUCCESS))
+                                                        pager.refresh(firstPage = true)
                                                         loadDish(silent = true)
                                                     }
                                                     is RepoResult.Failure -> {
@@ -522,7 +524,7 @@ fun DishDetailsScreen(
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("ВІДГУКИ ПРО СТРАВУ", style = MaterialTheme.typography.labelSmall)
             Text(
-                text = "Відгуки гостей (${currentDish.reviews.size})",
+                text = "Відгуки гостей" + (pager.data?.let { " (${it.total})" } ?: ""),
                 style = MaterialTheme.typography.titleLarge
             )
 
@@ -601,7 +603,7 @@ fun DishDetailsScreen(
                                                             ToastType.SUCCESS
                                                         )
                                                     )
-                                                    loadDish(silent = true)
+                                                    pager.refresh(firstPage = editId == null)
                                                 }
                                                 is RepoResult.Failure -> {
                                                     isSubmittingReview = false
@@ -642,27 +644,16 @@ fun DishDetailsScreen(
                 }
             }
 
-            if (currentDish.reviews.isEmpty()) {
-                EmptyStateCard(
-                    title = "Відгуків поки немає",
-                    subtitle = "Для цієї страви ще ніхто не залишив текстового відгуку.",
-                    icon = Icons.Rounded.ChatBubbleOutline
-                )
-            } else {
-                currentDish.reviews.forEach { review ->
-                    val isAuthor = currentSession != null && review.userId == currentSession.id
-                    PublicReviewCard(
-                        review = review,
-                        isAuthor = isAuthor,
-                        onEdit = {
-                            editingReviewId = review.id
-                            reviewText = review.text
-                            reviewFormError = null
-                        },
-                        onDelete = { deletingReview = review }
-                    )
-                }
-            }
+            ReviewList(
+                pager = pager,
+                viewerId = currentSession?.id,
+                onEdit = { review ->
+                    editingReviewId = review.id
+                    reviewText = review.text
+                    reviewFormError = null
+                },
+                onDelete = { deletingReview = it }
+            )
         }
 
         Spacer(Modifier.height(16.dp))
@@ -693,7 +684,7 @@ fun DishDetailsScreen(
                                     }
                                     deletingReview = null
                                     onShowToast(ToastMessage("Відгук видалено.", ToastType.SUCCESS))
-                                    loadDish(silent = true)
+                                    pager.refresh()
                                 }
                                 is RepoResult.Failure -> {
                                     isDeletingReview = false
