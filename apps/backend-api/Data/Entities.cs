@@ -123,6 +123,7 @@ public sealed class DishPhoto
     public int PhotoId { get; set; }
     public required string ImageUrl { get; set; }
     public int Position { get; set; }
+    public bool IsHomepageEligible { get; set; }
     public int DishId { get; set; }
     public Dish Dish { get; set; } = null!;
 }

@@ -89,6 +89,7 @@ public sealed class DishPhotosController(
             ImageUrl = PhotoStorage.PublicPath(key)
         };
         photo.ImageUrl = PhotoStorage.PublicPath(key);
+        photo.IsHomepageEligible = false;
         if (existing is null) db.DishPhotos.Add(photo);
         dish.UpdatedAt = DateTime.UtcNow;
         try
