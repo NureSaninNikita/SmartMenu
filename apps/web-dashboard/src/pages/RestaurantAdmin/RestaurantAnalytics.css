@@ -201,3 +201,27 @@
 .restaurant-analytics__recommendations {
   margin-bottom: 32px;
 }
+
+@media (max-width: 480px) {
+  .restaurant-analytics__dates {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .restaurant-analytics__date-field {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+  }
+
+  .restaurant-analytics__date-field input {
+    width: 100% !important;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .restaurant-analytics__dates > button {
+    width: 100%;
+  }
+}
