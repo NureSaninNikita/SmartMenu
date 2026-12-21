@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import reviewService from '../../services/reviewService';
 import { apiErrorMessage } from '../../services/apiError';
@@ -19,6 +19,7 @@ function RestaurantReviews({ restaurantId, session, onCountChange, onOpenAuth })
   const [formError, setFormError] = useState('');
   const [authError, setAuthError] = useState(false);
   const [message, setMessage] = useState('');
+  const operationRef = useRef(false);
 
   const loadReviews = useCallback(async () => {
     const result = await reviewService.getPublicReviews({ restaurantId, page });
@@ -65,7 +66,8 @@ function RestaurantReviews({ restaurantId, session, onCountChange, onOpenAuth })
 
   async function addReview(event) {
     event.preventDefault();
-    if (busy) return;
+
+    if (operationRef.current) return;
 
     if (!session) {
       if (onOpenAuth) onOpenAuth('login');
@@ -73,6 +75,7 @@ function RestaurantReviews({ restaurantId, session, onCountChange, onOpenAuth })
     }
 
     const trimmed = text.trim();
+
     setFormError('');
     setMessage('');
     setAuthError(false);
@@ -87,17 +90,34 @@ function RestaurantReviews({ restaurantId, session, onCountChange, onOpenAuth })
       return;
     }
 
+    operationRef.current = true;
     setBusy(true);
+
     try {
       await reviewService.createRestaurantReview(restaurantId, trimmed);
-      setText('');
-      if (page === 1) await loadReviews();
-      else setPage(1);
-      setMessage('Відгук успішно опубліковано.');
     } catch (failure) {
       setAuthError(failure.response?.status === 401);
       setFormError(apiErrorMessage(failure, 'Не вдалося додати відгук.'));
+      operationRef.current = false;
+      setBusy(false);
+      return;
+    }
+
+    setText('');
+    setMessage('Відгук успішно опубліковано.');
+
+    try {
+      if (page === 1) {
+        await loadReviews();
+      } else {
+        setPage(1);
+      }
+    } catch {
+      setMessage(
+        'Відгук опубліковано, але не вдалося оновити список. Оновіть сторінку, щоб побачити його.',
+      );
     } finally {
+      operationRef.current = false;
       setBusy(false);
     }
   }
