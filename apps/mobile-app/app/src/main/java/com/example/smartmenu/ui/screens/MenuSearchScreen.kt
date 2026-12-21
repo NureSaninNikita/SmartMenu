@@ -82,9 +82,7 @@ fun MenuSearchScreen(
     val recordedImpressionIds = remember(restaurantId, currentSession?.id) { mutableStateMapOf<Int, Int>() }
 
     // Відгуки про заклад
-    var restReviews by remember(restaurantId) { mutableStateOf<List<ReviewDto>>(emptyList()) }
-    var isReviewsLoading by remember(restaurantId) { mutableStateOf(true) }
-    var reviewsError by remember(restaurantId) { mutableStateOf<String?>(null) }
+    val pager = rememberReviewPager(container.menuRepository, currentSession?.id, isOnline, restaurantId = restaurantId)
 
     // Debounce текстового пошуку
     LaunchedEffect(searchQuery) {
@@ -180,26 +178,8 @@ fun MenuSearchScreen(
         }
     }
 
-    fun loadRestaurantReviews() {
-        isReviewsLoading = true
-        reviewsError = null
-        scope.launch {
-            when (val res = container.menuRepository.getRestaurantReviews(restaurantId)) {
-                is RepoResult.Success -> {
-                    restReviews = res.data
-                    isReviewsLoading = false
-                }
-                is RepoResult.Failure -> {
-                    reviewsError = res.error.message
-                    isReviewsLoading = false
-                }
-            }
-        }
-    }
-
     LaunchedEffect(restaurantId) {
         loadRestaurantHeader()
-        loadRestaurantReviews()
     }
 
     LaunchedEffect(restaurantId, currentSession?.id) {
@@ -216,7 +196,6 @@ fun MenuSearchScreen(
             if (restaurantError != null) loadRestaurantHeader()
             if (dishesError != null) loadDishes()
             if (recError != null) loadRecommendations()
-            if (reviewsError != null) loadRestaurantReviews()
         }
     }
 
@@ -547,11 +526,7 @@ fun MenuSearchScreen(
                 container = container,
                 restaurantId = restaurantId,
                 currentSession = currentSession,
-                reviews = restReviews,
-                isLoading = isReviewsLoading,
-                error = reviewsError,
-                onRetry = { loadRestaurantReviews() },
-                onReviewsChanged = { restReviews = it },
+                pager = pager,
                 onOpenLogin = onOpenLogin,
                 onShowToast = onShowToast
             )
@@ -939,27 +914,23 @@ private fun RestaurantReviewsBlock(
     container: AppContainer,
     restaurantId: Int,
     currentSession: UserSession?,
-    reviews: List<ReviewDto>,
-    isLoading: Boolean,
-    error: String?,
-    onRetry: () -> Unit,
-    onReviewsChanged: (List<ReviewDto>) -> Unit,
+    pager: PublicReviewPager,
     onOpenLogin: () -> Unit,
     onShowToast: (ToastMessage) -> Unit
 ) {
     val scope = rememberCoroutineScope()
 
-    var reviewText by remember(restaurantId) { mutableStateOf("") }
-    var editingReviewId by remember(restaurantId) { mutableStateOf<Int?>(null) }
-    var formError by remember { mutableStateOf<String?>(null) }
-    var isSubmitting by remember { mutableStateOf(false) }
+    var reviewText by remember(pager) { mutableStateOf("") }
+    var editingReviewId by remember(pager) { mutableStateOf<Int?>(null) }
+    var formError by remember(pager) { mutableStateOf<String?>(null) }
+    var isSubmitting by remember(pager) { mutableStateOf(false) }
 
-    var deletingReview by remember { mutableStateOf<ReviewDto?>(null) }
-    var isDeleting by remember { mutableStateOf(false) }
+    var deletingReview by remember(pager) { mutableStateOf<ReviewDto?>(null) }
+    var isDeleting by remember(pager) { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("ВІДГУКИ ПРО ЗАКЛАД", style = MaterialTheme.typography.labelSmall)
-        Text("Враження гостей (${reviews.size})", style = MaterialTheme.typography.titleLarge)
+        Text("Враження гостей" + (pager.data?.let { " (${it.total})" } ?: ""), style = MaterialTheme.typography.titleLarge)
 
         if (currentSession != null) {
             Surface(
@@ -1025,12 +996,7 @@ private fun RestaurantReviewsBlock(
                                     when (res) {
                                         is RepoResult.Success -> {
                                             isSubmitting = false
-                                            val updatedList = if (targetEditId != null) {
-                                                reviews.map { if (it.id == targetEditId) res.data else it }
-                                            } else {
-                                                listOf(res.data) + reviews
-                                            }
-                                            onReviewsChanged(updatedList)
+                                            pager.refresh(firstPage = targetEditId == null)
                                             reviewText = ""
                                             editingReviewId = null
                                             onShowToast(
@@ -1078,32 +1044,16 @@ private fun RestaurantReviewsBlock(
             }
         }
 
-        when {
-            isLoading -> LoadingStateView("Завантаження відгуків...")
-            error != null -> ErrorStateCard(message = error, onRetry = onRetry)
-            reviews.isEmpty() -> {
-                Text(
-                    text = "Поки що немає відгуків про цей заклад. Станьте першим!",
-                    color = SmartMenuColors.TextMuted,
-                    fontSize = 13.sp
-                )
-            }
-            else -> {
-                reviews.forEach { review ->
-                    val isAuthor = currentSession != null && review.userId == currentSession.id
-                    PublicReviewCard(
-                        review = review,
-                        isAuthor = isAuthor,
-                        onEdit = {
-                            editingReviewId = review.id
-                            reviewText = review.text
-                            formError = null
-                        },
-                        onDelete = { deletingReview = review }
-                    )
-                }
-            }
-        }
+        ReviewList(
+            pager = pager,
+            viewerId = currentSession?.id,
+            onEdit = { review ->
+                editingReviewId = review.id
+                reviewText = review.text
+                formError = null
+            },
+            onDelete = { deletingReview = it }
+        )
     }
 
     if (deletingReview != null) {
@@ -1125,7 +1075,7 @@ private fun RestaurantReviewsBlock(
                             when (val res = container.menuRepository.deleteReview(id)) {
                                 is RepoResult.Success -> {
                                     isDeleting = false
-                                    onReviewsChanged(reviews.filterNot { it.id == id })
+                                    pager.refresh()
                                     if (editingReviewId == id) {
                                         editingReviewId = null
                                         reviewText = ""

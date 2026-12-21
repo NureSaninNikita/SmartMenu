@@ -89,9 +89,13 @@ class MenuRepository(
         }
 
     // Відгуки про страву та заклад (4.9, 4.10)
-    suspend fun getRestaurantReviews(restaurantId: Int): RepoResult<List<ReviewDto>> =
-        safeApiCall("Не вдалося завантажити відгуки про заклад.") {
-            api.getRestaurantReviews(restaurantId)
+    suspend fun getPublicReviews(
+        dishId: Int?,
+        restaurantId: Int?,
+        page: Int
+    ): RepoResult<PublicReviewPageDto> =
+        safeApiCall("Не вдалося завантажити відгуки.") {
+            api.getPublicReviews(dishId, restaurantId, page, pageSize = 5)
         }
 
     suspend fun createDishReview(dishId: Int, text: String): RepoResult<ReviewDto> =
