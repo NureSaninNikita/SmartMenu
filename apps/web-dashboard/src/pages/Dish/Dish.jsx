@@ -5,7 +5,7 @@ import searchService from '../../services/searchService';
 import DishCard from '../../components/DishCard/DishCard';
 import DishRating from '../../components/DishRating/DishRating';
 import DishReviewForm from '../../components/Feedback/DishReviewForm';
-import ReviewActions from '../../components/Feedback/ReviewActions';
+import PublicReviews from '../../components/Feedback/PublicReviews';
 import {
   PREFS_CHANGE_EVENT,
   readPreferences,
@@ -37,6 +37,7 @@ function Dish({ session, onOpenAuth }) {
   const [error, setError] = useState('');
   const [imageFailed, setImageFailed] = useState(false);
   const [prefs, setPrefs] = useState(readPreferences);
+  const [reviewsRefresh, setReviewsRefresh] = useState(0);
   const sessionToken = session?.token;
   const recommendationKey = `${restaurantId}:${sessionToken || ''}`;
   const recommendations = recommendationState?.key === recommendationKey
@@ -55,6 +56,7 @@ function Dish({ session, onOpenAuth }) {
   const refreshDish = useCallback(async () => {
     const result = await dishesService.getDishById(restaurantId, dishId);
     setDish(result);
+    setReviewsRefresh((current) => current + 1);
     setRecommendationRefresh((value) => value + 1);
   }, [restaurantId, dishId]);
 
@@ -399,70 +401,12 @@ function Dish({ session, onOpenAuth }) {
                 />
               </div>
 
-              <p>{session ? 'Спочатку відгуки людей зі схожими смаками.' : 'Спочатку нові відгуки.'}</p>
-
-              {dish.reviews?.length > 0 ? (
-                <ul className="feedback-list feedback-list--two-col">
-                  {dish.reviews.map((review) => {
-                    const author = review.authorName?.trim() || 'Гість';
-                    const initial = author.charAt(0).toLocaleUpperCase('uk-UA');
-                    const dateIso = review.editedAt || review.createdAt;
-                    return (
-                      <li key={review.id} className="feedback-item">
-                        <div className="feedback-item__head">
-                          <div className="feedback-item__author-wrap">
-                            <span className="feedback-item__avatar" aria-hidden="true">
-                              {initial}
-                            </span>
-                            <div>
-                              <h3 className="feedback-item__author">{author}</h3>
-                              <div className="feedback-item__meta">
-                                <time dateTime={dateIso}>
-                                  {new Date(dateIso).toLocaleDateString('uk-UA', {
-                                    day: 'numeric',
-                                    month: 'long',
-                                    year: 'numeric',
-                                  })}
-                                </time>
-                                {review.editedAt && (
-                                  <span className="feedback-item__edited">змінено</span>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          {review.rating != null && (
-                            <span
-                              className="feedback-item__rating"
-                              aria-label={`Оцінка автора: ${review.rating} з 5`}
-                            >
-                              <span aria-hidden="true">★</span> {review.rating}
-                            </span>
-                          )}
-                        </div>
-
-                        <p className="feedback-item__text">{review.text}</p>
-
-                        <ReviewActions
-                          review={review}
-                          session={session}
-                          onChanged={refreshDish}
-                        />
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <div className="feedback-empty">
-                  <h3 className="sm-serif">Відгуків поки немає</h3>
-                  <p>Гості поки не поділилися враженнями про цю страву.</p>
-                </div>
-              )}
-              <p>
-                <Link to={`/restaurants/${restaurantId}/dishes/${dishId}/reviews`}>
-                  Усі відгуки за сторінками
-                </Link>
-              </p>
+              <PublicReviews
+                dishId={dish.id}
+                session={session}
+                refreshKey={reviewsRefresh}
+                onChanged={refreshDish}
+              />
             </section>
           </>
         )}
