@@ -6,7 +6,7 @@ import DishCard from '../../components/DishCard/DishCard';
 import DishRecommendations from '../../components/DishRecommendations/DishRecommendations';
 import DishRating from '../../components/DishRating/DishRating';
 import DishReviewForm from '../../components/Feedback/DishReviewForm';
-import ReviewActions from '../../components/Feedback/ReviewActions';
+import PublicReviews from '../../components/Feedback/PublicReviews';
 import {
   PREFS_CHANGE_EVENT,
   readPreferences,
@@ -75,12 +75,7 @@ function Dish({ session, onOpenAuth }) {
   const [error, setError] = useState('');
   const [imageFailed, setImageFailed] = useState(false);
   const [prefs, setPrefs] = useState(readPreferences);
-  const [reviewSort, setReviewSort] = useState(session ? 'similarity' : 'newest');
-  const [showSortHelp, setShowSortHelp] = useState(false);
-
-  useEffect(() => {
-    setReviewSort(session ? 'similarity' : 'newest');
-  }, [session]);
+  const [reviewsRefresh, setReviewsRefresh] = useState(0);
 
   useEffect(() => {
     const sync = () => setPrefs(readPreferences());
@@ -91,6 +86,7 @@ function Dish({ session, onOpenAuth }) {
   const refreshDish = useCallback(async () => {
     const result = await dishesService.getDishById(restaurantId, dishId);
     setDish(result);
+    setReviewsRefresh((current) => current + 1);
     setRecommendationRefresh((value) => value + 1);
   }, [restaurantId, dishId]);
 
@@ -169,24 +165,6 @@ function Dish({ session, onOpenAuth }) {
     dish.fats,
     dish.carbohydrates,
   ].some((value) => value != null);
-
-  const sortedReviews = (() => {
-    const list = Array.isArray(dish?.reviews) ? [...dish.reviews] : [];
-    if (reviewSort === 'similarity' && session) return list;
-    if (reviewSort === 'newest') {
-      return list.sort((a, b) => new Date(b.editedAt || b.createdAt) - new Date(a.editedAt || a.createdAt));
-    }
-    if (reviewSort === 'oldest') {
-      return list.sort((a, b) => new Date(a.editedAt || a.createdAt) - new Date(b.editedAt || b.createdAt));
-    }
-    if (reviewSort === 'highest') {
-      return list.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
-    }
-    if (reviewSort === 'lowest') {
-      return list.sort((a, b) => (a.rating ?? 6) - (b.rating ?? 6));
-    }
-    return list;
-  })();
 
   return (
     <main className="dish-page-wrap">
@@ -375,46 +353,7 @@ function Dish({ session, onOpenAuth }) {
             <section className="dish-reviews" aria-labelledby="dish-reviews-title">
               <div className="dish-reviews__header">
                 <h2 id="dish-reviews-title">Відгуки</h2>
-
-                <div className="dish-reviews__sort-wrap">
-                  <label htmlFor="dish-review-sort" className="dish-reviews__sort-label">
-                    Сортування
-                  </label>
-                  <div className="dish-reviews__sort-controls">
-                    <select
-                      id="dish-review-sort"
-                      className="dish-reviews__sort-select"
-                      value={reviewSort}
-                      onChange={(event) => setReviewSort(event.target.value)}
-                    >
-                      <option value="similarity" disabled={!session}>
-                        {session ? 'За збігом смаків' : 'За збігом смаків — потрібен вхід'}
-                      </option>
-                      <option value="newest">Спочатку новіші</option>
-                      <option value="oldest">Спочатку старіші</option>
-                      <option value="highest">Найвища оцінка (5 → 1)</option>
-                      <option value="lowest">Найнижча оцінка (1 → 5)</option>
-                    </select>
-                    <button
-                      type="button"
-                      className="dish-reviews__sort-help-btn"
-                      aria-label="Як працює сортування відгуків"
-                      aria-expanded={showSortHelp}
-                      onClick={() => setShowSortHelp((prev) => !prev)}
-                    >
-                      ?
-                    </button>
-                  </div>
-                </div>
               </div>
-
-              {showSortHelp && (
-                <div className="dish-reviews__info-banner" role="note">
-                  <span>
-                    Для авторизованих користувачів відгуки автоматично ранжуються за схожістю смакового профілю з авторами відгуків.
-                  </span>
-                </div>
-              )}
 
               {!session && (
                 <div className="dish-reviews__info-banner">
@@ -451,61 +390,12 @@ function Dish({ session, onOpenAuth }) {
                 />
               </div>
 
-              {sortedReviews.length > 0 ? (
-                <ul className="feedback-list">
-                  {sortedReviews.map((review) => {
-                    const author = review.authorName?.trim() || 'Гість';
-                    const dateIso = review.editedAt || review.createdAt;
-                    return (
-                      <li key={review.id} className="feedback-item feedback-item--figma">
-                        <div className="feedback-item__head">
-                          <div className="feedback-item__author-line">
-                            <h3 className="feedback-item__author">{author}</h3>
-                            {review.tasteMatch != null && (
-                              <span className="feedback-item__match-badge">
-                                {Math.round(review.tasteMatch * 100)}% збіг смаків
-                              </span>
-                            )}
-                            {review.editedAt && (
-                              <span className="feedback-item__edited">змінено</span>
-                            )}
-                          </div>
-
-                          <time className="feedback-item__date" dateTime={dateIso}>
-                            {new Date(dateIso).toLocaleDateString('uk-UA', {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric',
-                            })}
-                          </time>
-                        </div>
-
-                        {review.rating != null && (
-                          <p
-                            className="feedback-item__star-line"
-                            aria-label={`Оцінка автора: ${review.rating} з 5`}
-                          >
-                            <span aria-hidden="true">☆</span> {review.rating} з 5
-                          </p>
-                        )}
-
-                        <p className="feedback-item__text">{review.text}</p>
-
-                        <ReviewActions
-                          review={review}
-                          session={session}
-                          onChanged={refreshDish}
-                        />
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <div className="feedback-empty">
-                  <h3>Відгуків поки немає</h3>
-                  <p>Гості поки не поділилися враженнями про цю страву.</p>
-                </div>
-              )}
+              <PublicReviews
+                dishId={dish.id}
+                session={session}
+                refreshKey={reviewsRefresh}
+                onChanged={refreshDish}
+              />
 
               <div className="dish-reviews__all-link-wrap">
                 <Link

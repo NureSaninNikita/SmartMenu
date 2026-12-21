@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { SmartMenuMark } from '../../components/Header/Header';
 import authService from '../../services/authService';
 import { apiErrorMessage } from '../../services/apiError';
 import GoogleSignIn from './GoogleSignIn';
 import './Login.css';
+import { loginDestination } from '../../services/loginDestination';
 
 function EyeIcon({ visible }) {
   return visible ? (
@@ -26,90 +27,96 @@ function Login({ isModal = false, initialEmail = '', onClose, onSwitchToRegister
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [loginMethod, setLoginMethod] = useState('email');
   const [email, setEmail] = useState(() => initialEmail || location.state?.email || '');
-  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const operationRef = useRef(false);
 
   function closeDialog() {
-    if (onClose) onClose();
-    else navigate('/');
+    if (operationRef.current) return;
+
+    if (onClose) {
+      onClose();
+    } else {
+      navigate('/');
+    }
   }
 
   function completeLogin(session) {
-    if (isModal && onClose) {
-      onClose();
-      if (session.user.role === 'SystemAdmin') navigate('/admin');
-      else if (session.user.role === 'RestaurantAdmin') navigate('/restaurant-admin');
+    const user = session.user;
+
+    if (isModal) {
+      onClose?.();
+
+      if (
+        user.role === 'SystemAdmin' ||
+        user.role === 'RestaurantAdmin'
+      ) {
+        navigate(loginDestination(user), { replace: true });
+      }
+
       return;
     }
 
-    const from = location.state?.from;
-    const pathname = from?.pathname;
-    const canReturn =
-      typeof pathname === 'string' &&
-      pathname.startsWith('/') &&
-      !pathname.startsWith('//') &&
-      pathname !== '/login' &&
-      pathname !== '/register';
-    const defaultDestination =
-      session.user.role === 'SystemAdmin'
-        ? '/admin'
-        : session.user.role === 'RestaurantAdmin'
-          ? '/restaurant-admin'
-          : '/profile';
-    const destination = canReturn
-      ? { pathname, search: from.search || '', hash: from.hash || '' }
-      : defaultDestination;
-    navigate(destination, { replace: true });
+    navigate(
+      loginDestination(user, location.state?.from),
+      { replace: true },
+    );
   }
 
-  async function handleSubmit(event) {
+  async function performLogin(action, fallbackMessage) {
+    if (operationRef.current) return;
+
+    operationRef.current = true;
+    setSubmitting(true);
+    setError('');
+
+    try {
+      const session = await action();
+      completeLogin(session);
+    } catch (failure) {
+      setError(apiErrorMessage(failure, fallbackMessage));
+    } finally {
+      operationRef.current = false;
+      setSubmitting(false);
+    }
+  }
+
+  function handleSubmit(event) {
     event.preventDefault();
 
-    if (submitting) return;
-
-    if (loginMethod === 'phone') {
-      setError('Вхід за номером телефону з’явиться у наступному оновленні. Будь ласка, увійдіть через Email.');
-      return;
-    }
+    if (operationRef.current) return;
 
     const trimmedEmail = email.trim();
+
     if (!trimmedEmail || !password) {
       setError('Вкажіть email та пароль.');
       return;
     }
 
-    setError('');
-    setSubmitting(true);
-
-    try {
-      const session = await authService.login({
+    return performLogin(
+      () => authService.login({
         email: trimmedEmail,
         password,
-      });
-      completeLogin(session);
-    } catch (failure) {
-      setError(apiErrorMessage(failure, 'Не вдалося увійти.'));
-    } finally {
-      setSubmitting(false);
-    }
+      }),
+      'Не вдалося увійти.',
+    );
   }
 
-  async function handleGoogleCredential(idToken) {
-    if (submitting) return;
-    setError('');
-    setSubmitting(true);
-    try {
-      completeLogin(await authService.loginWithGoogle(idToken));
-    } catch (failure) {
-      setError(apiErrorMessage(failure, 'Не вдалося увійти через Google.'));
-    } finally {
-      setSubmitting(false);
+  function handleGoogleCredential(idToken) {
+    if (operationRef.current) return;
+
+    if (!idToken) {
+      setError('Не отримано підтвердження Google. Спробуйте ще раз.');
+      return;
     }
+
+    return performLogin(
+      () => authService.loginWithGoogle(idToken),
+      'Не вдалося увійти через Google.',
+    );
   }
 
   return (
@@ -128,6 +135,7 @@ function Login({ isModal = false, initialEmail = '', onClose, onSwitchToRegister
             type="button"
             className="login-card__close"
             aria-label="Закрити"
+            disabled={submitting}
             onClick={closeDialog}
           >
             ×
@@ -216,16 +224,23 @@ function Login({ isModal = false, initialEmail = '', onClose, onSwitchToRegister
           </fieldset>
         </form>
 
-        <div className="login-card__divider" aria-hidden="true">
-          <span>або</span>
-        </div>
-
         <div className="login-card__google">
           <GoogleSignIn onCredential={handleGoogleCredential} disabled={submitting} />
         </div>
 
         <div className="login-card__guest-wrap">
-          <Link to="/restaurants" className="login-card__guest-link">
+          <Link
+            to="/restaurants"
+            className="login-card__guest-link"
+            aria-disabled={submitting}
+            onClick={(event) => {
+              if (operationRef.current) {
+                event.preventDefault();
+                return;
+              }
+              if (isModal) onClose?.();
+            }}
+          >
             Продовжити як гість
           </Link>
         </div>
@@ -236,12 +251,20 @@ function Login({ isModal = false, initialEmail = '', onClose, onSwitchToRegister
             <button
               type="button"
               className="login-card__switch-btn"
+              disabled={submitting}
               onClick={onSwitchToRegister}
             >
               Створити акаунт
             </button>
           ) : (
-            <Link to="/register" state={{ from: location.state?.from }}>
+            <Link
+              to="/register"
+              state={{ from: location.state?.from }}
+              aria-disabled={submitting}
+              onClick={(event) => {
+                if (operationRef.current) event.preventDefault();
+              }}
+            >
               Створити акаунт
             </Link>
           )}
