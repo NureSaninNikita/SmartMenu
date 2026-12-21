@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import dishRatingService from '../../services/dishRatingService';
 import { apiErrorMessage } from '../../services/apiError';
@@ -28,6 +28,7 @@ function DishRating({ dishId, session, onChanged, onOpenAuth }) {
   const [error, setError] = useState('');
   const [authError, setAuthError] = useState(false);
   const [message, setMessage] = useState('');
+  const operationRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -60,7 +61,8 @@ function DishRating({ dishId, session, onChanged, onOpenAuth }) {
 
   async function saveRating(event) {
     event.preventDefault();
-    if (busy) return;
+
+    if (operationRef.current) return;
 
     if (!session) {
       if (onOpenAuth) onOpenAuth('login');
@@ -72,22 +74,35 @@ function DishRating({ dishId, session, onChanged, onOpenAuth }) {
     setAuthError(false);
 
     const numericValue = Number(rating);
+
     if (!Number.isInteger(numericValue) || numericValue < 1 || numericValue > 5) {
       setError('Оберіть оцінку від 1 до 5.');
       return;
     }
 
+    operationRef.current = true;
     setBusy(true);
+
     try {
       await dishRatingService.setMine(dishId, numericValue);
-      setMessage('Оцінку збережено.');
-      if (onChanged) {
-        await onChanged();
-      }
     } catch (failure) {
       setAuthError(failure.response?.status === 401);
       setError(apiErrorMessage(failure, 'Не вдалося зберегти оцінку.'));
+      operationRef.current = false;
+      setBusy(false);
+      return;
+    }
+
+    setMessage('Оцінку збережено.');
+
+    try {
+      if (onChanged) await onChanged();
+    } catch {
+      setMessage(
+        'Оцінку збережено, але не вдалося оновити дані на сторінці. Оновіть сторінку.',
+      );
     } finally {
+      operationRef.current = false;
       setBusy(false);
     }
   }

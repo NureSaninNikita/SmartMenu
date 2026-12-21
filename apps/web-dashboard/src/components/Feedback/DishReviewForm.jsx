@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import reviewService from '../../services/reviewService';
 import { apiErrorMessage } from '../../services/apiError';
 import './Feedback.css';
+
 
 const MAX_REVIEW_LENGTH = 2000;
 
@@ -13,10 +14,12 @@ function DishReviewForm({ dishId, session, onChanged, onOpenAuth }) {
   const [error, setError] = useState('');
   const [authError, setAuthError] = useState(false);
   const [message, setMessage] = useState('');
+  const operationRef = useRef(false);
 
   async function addReview(event) {
     event.preventDefault();
-    if (busy) return;
+
+    if (operationRef.current) return;
 
     if (!session) {
       if (onOpenAuth) onOpenAuth('login');
@@ -24,6 +27,7 @@ function DishReviewForm({ dishId, session, onChanged, onOpenAuth }) {
     }
 
     const trimmed = text.trim();
+
     setError('');
     setMessage('');
     setAuthError(false);
@@ -38,18 +42,30 @@ function DishReviewForm({ dishId, session, onChanged, onOpenAuth }) {
       return;
     }
 
+    operationRef.current = true;
     setBusy(true);
+
     try {
       await reviewService.createDishReview(dishId, trimmed);
-      setText('');
-      if (onChanged) {
-        await onChanged();
-      }
-      setMessage('Відгук успішно опубліковано.');
     } catch (failure) {
       setAuthError(failure.response?.status === 401);
       setError(apiErrorMessage(failure, 'Не вдалося додати відгук.'));
+      operationRef.current = false;
+      setBusy(false);
+      return;
+    }
+
+    setText('');
+    setMessage('Відгук успішно опубліковано.');
+
+    try {
+      if (onChanged) await onChanged();
+    } catch {
+      setMessage(
+        'Відгук опубліковано, але не вдалося оновити список. Оновіть сторінку, щоб побачити його.',
+      );
     } finally {
+      operationRef.current = false;
       setBusy(false);
     }
   }
