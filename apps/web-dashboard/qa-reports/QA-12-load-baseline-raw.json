@@ -1,0 +1,259 @@
+{
+  "meta": {
+    "startedAt": "2026-12-21T15:59:20.116Z",
+    "finishedAt": "2026-12-21T15:59:44.464Z",
+    "elapsedSec": 24.33,
+    "targetApiUrl": "https://smartmenu-back.up.railway.app",
+    "vus": 100,
+    "configuredDurationSec": 20,
+    "thinkTimeMs": 150,
+    "stopListProbes": 10,
+    "totalRequests": 3574,
+    "throughputRps": 146.9,
+    "environment": {
+      "os": "win32 10.0.19044 (x64)",
+      "nodeVersion": "v22.22.2",
+      "cpuModel": "Intel(R) Celeron(R) CPU J3455 @ 1.50GHz",
+      "cpuCores": 4,
+      "totalMemoryGb": 7.85
+    }
+  },
+  "categories": {
+    "ordinaryApi": {
+      "count": 2380,
+      "okCount": 2380,
+      "errorCount": 0,
+      "errorRatePct": 0,
+      "slaMs": 2000,
+      "withinSlaCount": 2379,
+      "withinSlaPct": 99.96,
+      "minMs": 86.15,
+      "avgMs": 273.15,
+      "p50Ms": 191.29,
+      "p90Ms": 469.61,
+      "p95Ms": 804.69,
+      "p99Ms": 1429.17,
+      "maxMs": 2476.69,
+      "statusCounts": {
+        "200": 2380
+      }
+    },
+    "recommendations": {
+      "count": 1184,
+      "okCount": 1184,
+      "errorCount": 0,
+      "errorRatePct": 0,
+      "slaMs": 3000,
+      "withinSlaCount": 1184,
+      "withinSlaPct": 100,
+      "minMs": 146.53,
+      "avgMs": 327.12,
+      "p50Ms": 237.3,
+      "p90Ms": 515.89,
+      "p95Ms": 903.92,
+      "p99Ms": 1603.29,
+      "maxMs": 2032.71,
+      "statusCounts": {
+        "200": 1184
+      }
+    },
+    "stopListPropagation": {
+      "count": 10,
+      "okCount": 10,
+      "errorCount": 0,
+      "errorRatePct": 0,
+      "slaMs": 5000,
+      "withinSlaCount": 10,
+      "withinSlaPct": 100,
+      "minMs": 358.76,
+      "avgMs": 679.44,
+      "p50Ms": 512.98,
+      "p90Ms": 1008.95,
+      "p95Ms": 1574.42,
+      "p99Ms": 1574.42,
+      "maxMs": 1574.42,
+      "statusCounts": {
+        "200": 10
+      }
+    }
+  },
+  "slaVerdict": {
+    "ordinaryApiPass": true,
+    "recommendationsPass": true,
+    "stopListPass": true,
+    "allPassed": true
+  },
+  "perEndpoint": {
+    "GET /restaurants/{id}/recommendations": {
+      "count": 592,
+      "okCount": 592,
+      "errorCount": 0,
+      "errorRatePct": 0,
+      "slaMs": 3000,
+      "withinSlaCount": 592,
+      "withinSlaPct": 100,
+      "minMs": 146.53,
+      "avgMs": 312.89,
+      "p50Ms": 224.76,
+      "p90Ms": 509.18,
+      "p95Ms": 859.29,
+      "p99Ms": 1592.49,
+      "maxMs": 1776.98,
+      "statusCounts": {
+        "200": 592
+      }
+    },
+    "GET /restaurants/search": {
+      "count": 333,
+      "okCount": 333,
+      "errorCount": 0,
+      "errorRatePct": 0,
+      "slaMs": 2000,
+      "withinSlaCount": 332,
+      "withinSlaPct": 99.7,
+      "minMs": 86.15,
+      "avgMs": 225.6,
+      "p50Ms": 137.59,
+      "p90Ms": 378.87,
+      "p95Ms": 719.27,
+      "p99Ms": 1411.04,
+      "maxMs": 2476.69,
+      "statusCounts": {
+        "200": 333
+      }
+    },
+    "GET /dishes/{id}": {
+      "count": 340,
+      "okCount": 340,
+      "errorCount": 0,
+      "errorRatePct": 0,
+      "slaMs": 2000,
+      "withinSlaCount": 340,
+      "withinSlaPct": 100,
+      "minMs": 175.61,
+      "avgMs": 327.14,
+      "p50Ms": 239.73,
+      "p90Ms": 535.42,
+      "p95Ms": 854.72,
+      "p99Ms": 1416.06,
+      "maxMs": 1627.05,
+      "statusCounts": {
+        "200": 340
+      }
+    },
+    "GET /reviews/public": {
+      "count": 340,
+      "okCount": 340,
+      "errorCount": 0,
+      "errorRatePct": 0,
+      "slaMs": 2000,
+      "withinSlaCount": 340,
+      "withinSlaPct": 100,
+      "minMs": 106.04,
+      "avgMs": 263.82,
+      "p50Ms": 166.85,
+      "p90Ms": 437.82,
+      "p95Ms": 854.14,
+      "p99Ms": 1433.4,
+      "maxMs": 1703.76,
+      "statusCounts": {
+        "200": 340
+      }
+    },
+    "GET /restaurants/{id}/menu": {
+      "count": 341,
+      "okCount": 341,
+      "errorCount": 0,
+      "errorRatePct": 0,
+      "slaMs": 2000,
+      "withinSlaCount": 341,
+      "withinSlaPct": 100,
+      "minMs": 157.77,
+      "avgMs": 313.1,
+      "p50Ms": 223.96,
+      "p90Ms": 486.25,
+      "p95Ms": 750.43,
+      "p99Ms": 1634.85,
+      "maxMs": 1966.75,
+      "statusCounts": {
+        "200": 341
+      }
+    },
+    "GET /restaurants/recommendations": {
+      "count": 592,
+      "okCount": 592,
+      "errorCount": 0,
+      "errorRatePct": 0,
+      "slaMs": 3000,
+      "withinSlaCount": 592,
+      "withinSlaPct": 100,
+      "minMs": 170.85,
+      "avgMs": 341.35,
+      "p50Ms": 246.7,
+      "p90Ms": 524.17,
+      "p95Ms": 985.83,
+      "p99Ms": 1628.5,
+      "maxMs": 2032.71,
+      "statusCounts": {
+        "200": 592
+      }
+    },
+    "GET /restaurants": {
+      "count": 342,
+      "okCount": 342,
+      "errorCount": 0,
+      "errorRatePct": 0,
+      "slaMs": 2000,
+      "withinSlaCount": 342,
+      "withinSlaPct": 100,
+      "minMs": 94.72,
+      "avgMs": 234.77,
+      "p50Ms": 142.82,
+      "p90Ms": 426.09,
+      "p95Ms": 804.69,
+      "p99Ms": 1391.6,
+      "maxMs": 1548.12,
+      "statusCounts": {
+        "200": 342
+      }
+    },
+    "GET /restaurants/{id}/dishes": {
+      "count": 342,
+      "okCount": 342,
+      "errorCount": 0,
+      "errorRatePct": 0,
+      "slaMs": 2000,
+      "withinSlaCount": 342,
+      "withinSlaPct": 100,
+      "minMs": 136.2,
+      "avgMs": 293.37,
+      "p50Ms": 189.95,
+      "p90Ms": 535.13,
+      "p95Ms": 847.2,
+      "p99Ms": 1624.43,
+      "maxMs": 1943.81,
+      "statusCounts": {
+        "200": 342
+      }
+    },
+    "GET /auth/me": {
+      "count": 342,
+      "okCount": 342,
+      "errorCount": 0,
+      "errorRatePct": 0,
+      "slaMs": 2000,
+      "withinSlaCount": 342,
+      "withinSlaPct": 100,
+      "minMs": 109.98,
+      "avgMs": 253.37,
+      "p50Ms": 167.33,
+      "p90Ms": 444.15,
+      "p95Ms": 724.32,
+      "p99Ms": 1552.52,
+      "maxMs": 1944.67,
+      "statusCounts": {
+        "200": 342
+      }
+    }
+  }
+}

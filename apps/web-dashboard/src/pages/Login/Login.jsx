@@ -27,9 +27,7 @@ function Login({ isModal = false, initialEmail = '', onClose, onSwitchToRegister
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [loginMethod, setLoginMethod] = useState('email');
   const [email, setEmail] = useState(() => initialEmail || location.state?.email || '');
-  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -91,11 +89,6 @@ function Login({ isModal = false, initialEmail = '', onClose, onSwitchToRegister
 
     if (operationRef.current) return;
 
-    if (loginMethod === 'phone') {
-      setError('Вхід за телефоном поки недоступний. Використайте email або Google.');
-      return;
-    }
-
     const trimmedEmail = email.trim();
 
     if (!trimmedEmail || !password) {
@@ -129,74 +122,39 @@ function Login({ isModal = false, initialEmail = '', onClose, onSwitchToRegister
   return (
     <div
       className={isModal ? 'auth-modal-backdrop' : 'auth-modal-backdrop auth-modal-backdrop--page'}
-      role="dialog"
-      aria-modal="true"
+      role={isModal ? 'dialog' : undefined}
+      aria-modal={isModal ? 'true' : undefined}
       aria-labelledby="login-title"
       onClick={(event) => {
-        if (event.target === event.currentTarget) closeDialog();
+        if (isModal && event.target === event.currentTarget) closeDialog();
       }}
     >
       <section className="login-card">
-        <button
-          type="button"
-          className="login-card__close"
-          aria-label="Закрити"
-          disabled={submitting}
-          onClick={closeDialog}
-        >
-          ×
-        </button>
-
-        <div className="login-card__brand">
-          <SmartMenuMark />
-          <span className="login-card__wordmark">
-            Smart<span>Menu</span>
-          </span>
-        </div>
-
-        <p className="sm-eyebrow">З поверненням</p>
-
-        <h1 id="login-title" className="sm-serif">Увійти до профілю</h1>
-
-        <p className="login-card__intro">
-          Ваші вподобання та добірки вже чекають на вас.
-        </p>
-
-        <div className="login-method-toggle" role="tablist" aria-label="Спосіб входу">
+        {isModal && (
           <button
             type="button"
-            role="tab"
-            aria-selected={loginMethod === 'email'}
+            className="login-card__close"
+            aria-label="Закрити"
             disabled={submitting}
-            className={
-              loginMethod === 'email'
-                ? 'login-method-toggle__btn login-method-toggle__btn--active'
-                : 'login-method-toggle__btn'
-            }
-            onClick={() => {
-              setLoginMethod('email');
-              setError('');
-            }}
+            onClick={closeDialog}
           >
-            Email
+            ×
           </button>
-          <button
-            type="button"
-            role="tab"
-            disabled={submitting}
-            aria-selected={loginMethod === 'phone'}
-            className={
-              loginMethod === 'phone'
-                ? 'login-method-toggle__btn login-method-toggle__btn--active'
-                : 'login-method-toggle__btn'
-            }
-            onClick={() => {
-              setLoginMethod('phone');
-              setError('');
-            }}
-          >
-            Телефон
-          </button>
+        )}
+
+        <div className="login-card__header">
+          <div className="login-card__brand">
+            <SmartMenuMark />
+            <span className="login-card__wordmark">
+              Smart<span>Menu</span>
+            </span>
+          </div>
+
+          <h1 id="login-title">Вхід до SmartMenu</h1>
+
+          <p className="login-card__intro">
+            Ваші улюблені страви та рекомендації за смаком.
+          </p>
         </div>
 
         <form
@@ -205,41 +163,23 @@ function Login({ isModal = false, initialEmail = '', onClose, onSwitchToRegister
           aria-busy={submitting}
         >
           <fieldset disabled={submitting}>
-            {loginMethod === 'email' ? (
-              <div className="login-form__field">
-                <label htmlFor="login-email">Email</label>
-                <input
-                  id="login-email"
-                  name="email"
-                  type="email"
-                  autoComplete="username"
-                  required
-                  maxLength={320}
-                  placeholder="name@example.com"
-                  value={email}
-                  onChange={(event) => {
-                    setEmail(event.target.value);
-                    setError('');
-                  }}
-                />
-              </div>
-            ) : (
-              <div className="login-form__field">
-                <label htmlFor="login-phone">Номер телефону</label>
-                <input
-                  id="login-phone"
-                  name="phone"
-                  type="tel"
-                  autoComplete="tel"
-                  placeholder="+380 67 123 45 67"
-                  value={phone}
-                  onChange={(event) => {
-                    setPhone(event.target.value);
-                    setError('');
-                  }}
-                />
-              </div>
-            )}
+            <div className="login-form__field">
+              <label htmlFor="login-email">Email</label>
+              <input
+                id="login-email"
+                name="email"
+                type="email"
+                autoComplete="username"
+                required
+                maxLength={320}
+                placeholder="ім'я@пошта.укр"
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  setError('');
+                }}
+              />
+            </div>
 
             <div className="login-form__field">
               <label htmlFor="login-password">Пароль</label>
@@ -250,8 +190,8 @@ function Login({ isModal = false, initialEmail = '', onClose, onSwitchToRegister
                   name="password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  required={loginMethod === 'email'}
-                  placeholder="Щонайменше 8 символів"
+                  required
+                  placeholder="Введіть пароль"
                   value={password}
                   onChange={(event) => {
                     setPassword(event.target.value);
@@ -284,8 +224,25 @@ function Login({ isModal = false, initialEmail = '', onClose, onSwitchToRegister
           </fieldset>
         </form>
 
-        <div>
+        <div className="login-card__google">
           <GoogleSignIn onCredential={handleGoogleCredential} disabled={submitting} />
+        </div>
+
+        <div className="login-card__guest-wrap">
+          <Link
+            to="/restaurants"
+            className="login-card__guest-link"
+            aria-disabled={submitting}
+            onClick={(event) => {
+              if (operationRef.current) {
+                event.preventDefault();
+                return;
+              }
+              if (isModal) onClose?.();
+            }}
+          >
+            Продовжити як гість
+          </Link>
         </div>
 
         <p className="login-card__footer">

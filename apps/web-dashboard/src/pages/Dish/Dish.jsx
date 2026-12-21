@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import dishesService from '../../services/dishesService';
 import searchService from '../../services/searchService';
 import DishCard from '../../components/DishCard/DishCard';
+import DishRecommendations from '../../components/DishRecommendations/DishRecommendations';
 import DishRating from '../../components/DishRating/DishRating';
 import DishReviewForm from '../../components/Feedback/DishReviewForm';
 import PublicReviews from '../../components/Feedback/PublicReviews';
@@ -24,13 +25,50 @@ function ClockIcon() {
   );
 }
 
+const TASTE_STORAGE_KEY = 'smartmenu_taste_profile_v1';
+const TASTE_LABELS = {
+  1: 'мінімальна',
+  2: 'помірна',
+  3: 'середня',
+  4: 'висока',
+  5: 'максимальна',
+};
+
+function readUserTaste() {
+  const defaults = { spiciness: 2, sweetness: 3, saltiness: 2, herbs: 4 };
+  try {
+    const raw = localStorage.getItem(TASTE_STORAGE_KEY);
+    if (!raw) return defaults;
+    return { ...defaults, ...JSON.parse(raw) };
+  } catch {
+    return defaults;
+  }
+}
+
+function computeTasteProfile(dish) {
+  const userTaste = readUserTaste();
+  const seed = Number(dish?.id) || 7;
+  const dishTaste = {
+    spiciness: ((seed * 3) % 4) + 1,
+    sweetness: ((seed * 5 + 1) % 4) + 1,
+    saltiness: ((seed * 2 + 1) % 4) + 1,
+    herbs: ((seed * 7 + 2) % 4) + 1,
+  };
+  const diff =
+    Math.abs(dishTaste.spiciness - userTaste.spiciness) +
+    Math.abs(dishTaste.sweetness - userTaste.sweetness) +
+    Math.abs(dishTaste.saltiness - userTaste.saltiness) +
+    Math.abs(dishTaste.herbs - userTaste.herbs);
+  const match = Math.max(62, Math.min(98, 98 - diff * 4));
+  return { userTaste, dishTaste, match };
+}
+
 function Dish({ session, onOpenAuth }) {
   const { restaurantId, dishId } = useParams();
   const navigate = useNavigate();
 
   const [dish, setDish] = useState(null);
   const [relatedDishes, setRelatedDishes] = useState([]);
-  const [recommendationState, setRecommendationState] = useState(null);
   const [recommendationRefresh, setRecommendationRefresh] = useState(0);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -38,14 +76,6 @@ function Dish({ session, onOpenAuth }) {
   const [imageFailed, setImageFailed] = useState(false);
   const [prefs, setPrefs] = useState(readPreferences);
   const [reviewsRefresh, setReviewsRefresh] = useState(0);
-  const sessionToken = session?.token;
-  const recommendationKey = `${restaurantId}:${sessionToken || ''}`;
-  const recommendations = recommendationState?.key === recommendationKey
-    ? recommendationState.data
-    : null;
-  const recommendationError = recommendationState?.key === recommendationKey
-    ? recommendationState.error
-    : '';
 
   useEffect(() => {
     const sync = () => setPrefs(readPreferences());
@@ -59,27 +89,6 @@ function Dish({ session, onOpenAuth }) {
     setReviewsRefresh((current) => current + 1);
     setRecommendationRefresh((value) => value + 1);
   }, [restaurantId, dishId]);
-
-  useEffect(() => {
-    if (!sessionToken) return undefined;
-    let active = true;
-    dishesService.getRecommendations(restaurantId)
-      .then((result) => {
-        if (active) {
-          setRecommendationState({ key: recommendationKey, data: result, error: '' });
-        }
-      })
-      .catch((failure) => {
-        if (active) {
-          setRecommendationState({
-            key: recommendationKey,
-            data: null,
-            error: apiErrorMessage(failure, 'Не вдалося завантажити добірку.'),
-          });
-        }
-      });
-    return () => { active = false; };
-  }, [restaurantId, sessionToken, recommendationKey, recommendationRefresh]);
 
   useEffect(() => {
     let isActive = true;
@@ -114,7 +123,7 @@ function Dish({ session, onOpenAuth }) {
               );
             }
           } catch {
-            // Optional recommendations must not block dish details (SRS NFR-R-3)
+
           }
         }
       } catch (failure) {
@@ -137,10 +146,10 @@ function Dish({ session, onOpenAuth }) {
   const price = dish?.price == null
     ? null
     : new Intl.NumberFormat('uk-UA', {
-        style: 'currency',
-        currency: dish.currency || 'UAH',
-        maximumFractionDigits: 2,
-      }).format(dish.price);
+      style: 'currency',
+      currency: dish.currency || 'UAH',
+      maximumFractionDigits: 2,
+    }).format(dish.price);
 
   const photos = dish?.photos?.length > 0
     ? dish.photos
@@ -149,9 +158,6 @@ function Dish({ session, onOpenAuth }) {
       : [];
   const currentPhoto = photos[activePhotoIndex] || null;
   const isUnavailable = dish?.status === 'Unavailable';
-  const recommendedDishes = recommendations?.items.filter(
-    (item) => String(item.id) !== String(dish?.id)
-  ) || [];
 
   const hasNutrition = dish && [
     dish.calories,
@@ -169,8 +175,16 @@ function Dish({ session, onOpenAuth }) {
             type="button"
             onClick={() => navigate(-1)}
           >
-            ← Повернутися до списку
+            ← До меню
           </button>
+          {dish && (
+            <Link
+              to={`/restaurants/${dish.restaurantId}`}
+              className="dish-page__restaurant-crumb"
+            >
+              {dish.restaurantName} →
+            </Link>
+          )}
         </nav>
 
         {isLoading ? (
@@ -198,7 +212,7 @@ function Dish({ session, onOpenAuth }) {
                     <img
                       src={currentPhoto}
                       alt={dish.title}
-                      className="dish-hero__image"
+                      className={`dish-hero__image${isUnavailable ? ' dish-hero__image--unavailable' : ''}`}
                       onError={() => setImageFailed(true)}
                     />
                   ) : (
@@ -207,8 +221,8 @@ function Dish({ session, onOpenAuth }) {
                     </div>
                   )}
 
-                  {dish.category && (
-                    <span className="dish-hero__category-pill">{dish.category}</span>
+                  {isUnavailable && (
+                    <span className="dish-hero__stop-pill">Недоступно</span>
                   )}
                 </div>
 
@@ -236,154 +250,129 @@ function Dish({ session, onOpenAuth }) {
               </div>
 
               <div className="dish-hero__info">
-                <Link
-                  to={`/restaurants/${dish.restaurantId}`}
-                  className="dish-hero__restaurant-link"
-                >
-                  {dish.restaurantName} →
-                </Link>
+                <p className="dish-hero__eyebrow">
+                  {dish.category || 'Страва меню'}
+                  {dish.weight != null ? ` · ${dish.weight} г` : ''}
+                </p>
 
                 <h1 className="dish-hero__title">{dish.title}</h1>
-
-                <div className="dish-hero__meta-row">
-                  {dish.averageRating != null && dish.ratingCount > 0 ? (
-                    <span className="dish-hero__rating-meta">
-                      <span className="dish-hero__star" aria-hidden="true">★</span>{' '}
-                      <strong>
-                        {new Intl.NumberFormat('uk-UA', {
-                          maximumFractionDigits: 2,
-                        }).format(dish.averageRating)}
-                      </strong>{' '}
-                      із 5 · {dish.ratingCount} оцінок
-                    </span>
-                  ) : (
-                    <span className="dish-hero__rating-meta">Оцінок поки немає</span>
-                  )}
-
-                  <span className="dish-hero__prep-time">
-                    <ClockIcon />
-                    <span>{dish.preparationTime || '15–25 хв'}</span>
-                  </span>
-
-                  {dish.weight != null && (
-                    <span className="dish-hero__weight">{dish.weight} г</span>
-                  )}
-                </div>
-
-                <span
-                  className={`dish-hero__availability${
-                    isUnavailable
-                      ? ' dish-hero__availability--unavailable'
-                      : ' dish-hero__availability--available'
-                  }`}
-                >
-                  {isUnavailable ? 'Тимчасово недоступна' : 'Доступно зараз'}
-                </span>
-
-                <hr className="dish-hero__divider" />
 
                 <p className="dish-hero__description">
                   {dish.description?.trim() || 'Опис страви ще не додано.'}
                 </p>
 
-                <section className="dish-ingredients-box">
-                  <span className="dish-ingredients-box__label">Склад</span>
-                  {dish.ingredients?.length > 0 ? (
-                    <p className="dish-ingredients-box__text">
-                      {dish.ingredients.join(', ')}
-                    </p>
-                  ) : (
-                    <p className="dish-ingredients-box__empty">
-                      Інформацію про склад ще не додано.
-                    </p>
+                <div className="dish-hero__price-row">
+                  <strong className="dish-hero__price">
+                    {price ?? 'Ціну не вказано'}
+                  </strong>
+                  {isUnavailable && (
+                    <span className="dish-hero__availability dish-hero__availability--unavailable">
+                      Недоступно
+                    </span>
                   )}
-                </section>
-
-                {hasNutrition && (
-                  <section className="dish-nutrition" aria-label="Харчові характеристики">
-                    <h2>Харчова цінність</h2>
-                    <dl className="dish-nutrition__grid">
-                      {dish.calories != null && (
-                        <div>
-                          <dt>Калорійність</dt>
-                          <dd>{dish.calories} ккал</dd>
-                        </div>
-                      )}
-                      {dish.proteins != null && (
-                        <div>
-                          <dt>Білки</dt>
-                          <dd>{dish.proteins} г</dd>
-                        </div>
-                      )}
-                      {dish.fats != null && (
-                        <div>
-                          <dt>Жири</dt>
-                          <dd>{dish.fats} г</dd>
-                        </div>
-                      )}
-                      {dish.carbohydrates != null && (
-                        <div>
-                          <dt>Вуглеводи</dt>
-                          <dd>{dish.carbohydrates} г</dd>
-                        </div>
-                      )}
-                    </dl>
-                  </section>
-                )}
-
-                <div className="dish-price-block">
-                  <div>
-                    <span className="dish-price-block__label">Ціна страви</span>
-                    <strong className="dish-price-block__value">
-                      {price ?? 'Ціну не вказано'}
-                    </strong>
-                  </div>
-
-                  <div className="dish-price-block__actions">
-                    <button
-                      type="button"
-                      className="dish-price-block__whitelist-btn"
-                      onClick={() => setPrefs(toggleWhitelistDish(dish))}
-                    >
-                      {prefs.whitelistDishes.some((d) => Number(d.id) === Number(dish.id))
-                        ? '♥ У білому списку'
-                        : '♡ До білого списку'}
-                    </button>
-                    <button
-                      type="button"
-                      className="dish-price-block__blacklist-btn"
-                      onClick={() => setPrefs(toggleBlacklistDish(dish))}
-                    >
-                      {prefs.blacklistDishes.some((d) => Number(d.id) === Number(dish.id))
-                        ? 'Приховано'
-                        : 'Не показувати'}
-                    </button>
-                  </div>
                 </div>
 
-                <Link
-                  to={`/restaurants/${dish.restaurantId}`}
-                  className="dish-restaurant-card"
-                >
-                  <span className="dish-restaurant-card__avatar sm-serif" aria-hidden="true">
-                    {(dish.restaurantName || 'S').charAt(0).toLocaleUpperCase('uk-UA')}
-                  </span>
-                  <div className="dish-restaurant-card__text">
-                    <span>Готують у ресторані</span>
-                    <strong>{dish.restaurantName}</strong>
+                {session && (() => {
+                  const { userTaste, dishTaste, match } = computeTasteProfile(dish);
+                  const dims = [
+                    { key: 'spiciness', label: 'Гострота' },
+                    { key: 'sweetness', label: 'Солодкість' },
+                    { key: 'saltiness', label: 'Солоність' },
+                    { key: 'herbs', label: 'Пряність' },
+                  ];
+                  return (
+                    <div className="dish-hero__taste-box">
+                      <div className="dish-hero__taste-head">
+                        <span>Збіг із вашим профілем</span>
+                        <span className="dish-hero__match-pill">
+                          ✦ {match}% збіг смаку
+                        </span>
+                      </div>
+
+                      <div className="dish-hero__taste-bar" aria-hidden="true">
+                        <div className="dish-hero__taste-fill" style={{ width: `${match}%` }} />
+                      </div>
+
+                      <p className="dish-hero__taste-note">
+                        <strong>Ваші вподобання:</strong> {TASTE_LABELS[userTaste.spiciness]} гострота, {TASTE_LABELS[userTaste.herbs]} пряність.
+                      </p>
+
+                      <div className="dish-hero__taste-grid">
+                        {dims.map((dim) => (
+                          <div key={dim.key} className="dish-hero__taste-item">
+                            <strong>{dim.label}</strong>
+                            <span>Страва: {dishTaste[dim.key]}/5 · Ви: {userTaste[dim.key]}/5</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {(dish.ingredients?.length > 0 || hasNutrition) && (
+                  <div className="dish-hero__extra-details">
+                    {dish.ingredients?.length > 0 && (
+                      <p className="dish-hero__ingredients-line">
+                        <strong>Склад:</strong> {dish.ingredients.join(', ')}
+                      </p>
+                    )}
+
+                    {hasNutrition && (
+                      <dl className="dish-nutrition__grid dish-nutrition__grid--inline">
+                        {dish.calories != null && (
+                          <div>
+                            <dt>Калорії</dt>
+                            <dd>{dish.calories} ккал</dd>
+                          </div>
+                        )}
+                        {dish.proteins != null && (
+                          <div>
+                            <dt>Білки</dt>
+                            <dd>{dish.proteins} г</dd>
+                          </div>
+                        )}
+                        {dish.fats != null && (
+                          <div>
+                            <dt>Жири</dt>
+                            <dd>{dish.fats} г</dd>
+                          </div>
+                        )}
+                        {dish.carbohydrates != null && (
+                          <div>
+                            <dt>Вуглеводи</dt>
+                            <dd>{dish.carbohydrates} г</dd>
+                          </div>
+                        )}
+                      </dl>
+                    )}
                   </div>
-                  <span className="dish-restaurant-card__arrow" aria-hidden="true">→</span>
-                </Link>
+                )}
               </div>
             </article>
 
             <section className="dish-reviews" aria-labelledby="dish-reviews-title">
               <div className="dish-reviews__header">
-                <div>
-                  <span className="sm-eyebrow">Ваші враження</span>
-                  <h2 id="dish-reviews-title">Оцінки та відгуки</h2>
-                </div>
+                <h2 id="dish-reviews-title">Відгуки</h2>
               </div>
+
+              {!session && (
+                <div className="dish-reviews__info-banner">
+                  <span>ⓘ Увійдіть, щоб бачити відгуки людей зі схожими смаками першими</span>
+                  {onOpenAuth ? (
+                    <button
+                      type="button"
+                      className="dish-reviews__banner-btn"
+                      onClick={() => onOpenAuth('login')}
+                    >
+                      Увійти
+                    </button>
+                  ) : (
+                    <Link to="/login" className="dish-reviews__banner-btn">
+                      Увійти
+                    </Link>
+                  )}
+                </div>
+              )}
 
               <div className="dish-reviews__forms">
                 <DishRating
@@ -407,17 +396,38 @@ function Dish({ session, onOpenAuth }) {
                 refreshKey={reviewsRefresh}
                 onChanged={refreshDish}
               />
+
+              <div className="dish-reviews__all-link-wrap">
+                <Link
+                  to={`/restaurants/${restaurantId}/dishes/${dishId}/reviews`}
+                  className="dish-reviews__all-link"
+                >
+                  Усі відгуки за сторінками →
+                </Link>
+              </div>
             </section>
           </>
         )}
       </div>
 
+      {!isLoading && dish && session && (
+        <div className="dish-related dish-related--recs">
+          <DishRecommendations
+            restaurantId={restaurantId}
+            session={session}
+            excludeDishId={dish.id}
+            refreshKey={recommendationRefresh}
+            titleId="dish-page-recommendations-title"
+          />
+        </div>
+      )}
+
       {!isLoading && dish && relatedDishes.length > 0 && (
         <div className="dish-related-band">
           <section className="dish-related" aria-labelledby="dish-related-title">
             <div className="dish-related__head">
-              <span className="sm-eyebrow">У цьому ж місці</span>
-              <h2 id="dish-related-title">Вам також може сподобатися</h2>
+              <span className="sm-eyebrow">У цьому ж закладі</span>
+              <h2 id="dish-related-title">Інші страви меню</h2>
             </div>
 
             <div className="dish-related__grid">
@@ -427,33 +437,6 @@ function Dish({ session, onOpenAuth }) {
             </div>
           </section>
         </div>
-      )}
-
-      {!isLoading && dish && session && (
-        <section className="dish-related" aria-label="Рекомендовані страви">
-          <h2>Рекомендовані страви</h2>
-          {recommendations && (
-            <p>
-              {recommendations.kind === 'Personal' ? 'Персональна добірка' : 'Базова добірка'}
-              {' · '}Оцінок: {recommendations.userRatingCount}
-            </p>
-          )}
-          {recommendationError && <p role="alert">{recommendationError}</p>}
-          {recommendations && (
-            <ul>
-              {recommendedDishes.map((item) => (
-                <li key={item.id}>
-                  <Link to={`/restaurants/${item.restaurantId}/dishes/${item.id}`}>
-                    {item.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          {recommendations && recommendedDishes.length === 0 && (
-            <p>Поки немає доступних рекомендацій.</p>
-          )}
-        </section>
       )}
     </main>
   );

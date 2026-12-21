@@ -30,8 +30,9 @@
 }
 
 .categories-page__order > span {
-  min-width: 24px;
-  color: #66736a;
+  min-width: 28px;
+  color: var(--muted);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -65,8 +66,8 @@
   display: flex;
   align-items: center;
   min-height: 36px;
-  color: #26332d;
+  color: var(--ink);
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }

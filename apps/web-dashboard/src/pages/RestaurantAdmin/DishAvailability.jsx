@@ -335,6 +335,17 @@ function AvailabilityManager({
               </table>
             </div>
           )}
+          <div className="admin-callout">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" />
+              <path d="M12 10.5v6M12 7.5h.01" strokeLinecap="round" />
+            </svg>
+            <div>
+              <strong>Стоп-лист чи архів?</strong> Стоп-лист тимчасово приховує
+              страву з активного замовлення. Архівація прибирає її з меню, але
+              зберігає історію оцінок та відгуків.
+            </div>
+          </div>
         </>
       )}
     </>
@@ -351,7 +362,12 @@ function DishAvailability({ session }) {
 
   return (
     <main className="admin-page availability-page">
-      
+      <div className="admin-section__heading">
+        <div>
+          <h1>Наявність та стоп-лист</h1>
+          <p>Керуйте тимчасовою доступністю страв у меню закладу.</p>
+        </div>
+      </div>
 
       {restaurantId == null ? (
         <p className="admin-message">

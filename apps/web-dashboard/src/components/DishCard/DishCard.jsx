@@ -95,41 +95,31 @@ function DishCard({ dish, variant = 'card', featured = false }) {
       </div>
 
       <div className="dish-card__content">
-        {!featured && dish.category && (
-          <span className="dish-card__category">{dish.category}</span>
-        )}
-
         <h3 className="dish-card__title">{dish.title}</h3>
 
-        {!featured && dish.description && (
-          <p className="dish-card__description">{dish.description}</p>
-        )}
+        <div className="dish-card__meta-row">
+          {dish.weight != null ? (
+            <span className="dish-card__weight">{dish.weight} г</span>
+          ) : (
+            <span className="dish-card__weight">{dish.restaurantName || ''}</span>
+          )}
+          <strong className="dish-card__price">
+            {price ?? 'Ціну не вказано'}
+          </strong>
+        </div>
 
-        {!featured && dish.restaurantName && (
-          <span className="dish-card__restaurant">{dish.restaurantName}</span>
-        )}
-
-        <div className="dish-card__bottom">
-          <div className="dish-card__price-wrap">
-            <strong className="dish-card__price">
-              {price ?? 'Ціну не вказано'}
-            </strong>
-
-            {dish.weight != null && (
-              <span className="dish-card__weight">{dish.weight} г</span>
-            )}
-          </div>
-
-          <div className="dish-card__meta-right">
-            {dish.averageRating != null && dish.ratingCount > 0 && (
-              <span className="dish-card__rating">
-                <span aria-hidden="true">★</span>{' '}
-                {new Intl.NumberFormat('uk-UA', {
-                  maximumFractionDigits: 1,
-                }).format(dish.averageRating)}
-              </span>
-            )}
-          </div>
+        <div className="dish-card__tags-row">
+          {!featured && dish.category && (
+            <span className="dish-card__tag-pill">{dish.category}</span>
+          )}
+          {dish.averageRating != null && dish.ratingCount > 0 && (
+            <span className="dish-card__rating">
+              <span aria-hidden="true">★</span>{' '}
+              {new Intl.NumberFormat('uk-UA', {
+                maximumFractionDigits: 1,
+              }).format(dish.averageRating)}
+            </span>
+          )}
         </div>
 
         {variant === 'list' && !featured && (

@@ -97,43 +97,55 @@ function Register({ isModal = false, onClose, onSwitchToLogin }) {
   return (
     <div
       className={isModal ? 'auth-modal-backdrop' : 'auth-modal-backdrop auth-modal-backdrop--page'}
-      role="dialog"
-      aria-modal="true"
+      role={isModal ? 'dialog' : undefined}
+      aria-modal={isModal ? 'true' : undefined}
       aria-labelledby="register-title"
       onClick={(event) => {
-        if (event.target === event.currentTarget) closeDialog();
+        if (isModal && event.target === event.currentTarget) closeDialog();
       }}
     >
       <section className="register-card">
-        <button
-          type="button"
-          className="register-card__close"
-          aria-label="Закрити"
-          onClick={closeDialog}
-        >
-          ×
-        </button>
+        {isModal && (
+          <button
+            type="button"
+            className="register-card__close"
+            aria-label="Закрити"
+            onClick={closeDialog}
+          >
+            ×
+          </button>
+        )}
 
-        <div className="register-card__brand">
-          <SmartMenuMark />
-          <span className="register-card__wordmark">
-            Smart<span>Menu</span>
-          </span>
+        <div className="register-card__header">
+          <div className="register-card__brand">
+            <SmartMenuMark />
+            <span className="register-card__wordmark">
+              Smart<span>Menu</span>
+            </span>
+          </div>
+
+          {created ? (
+            <>
+              <span className="register-card__success-icon" aria-hidden="true">
+                ✓
+              </span>
+              <h1 id="register-title">Ваш акаунт готовий</h1>
+              <p className="register-card__intro" role="status">
+                Реєстрація успішна. Тепер увійдіть зі своїм email і паролем.
+              </p>
+            </>
+          ) : (
+            <>
+              <h1 id="register-title">Реєстрація в SmartMenu</h1>
+              <p className="register-card__intro">
+                Один крок до персональних рекомендацій за вашим смаком.
+              </p>
+            </>
+          )}
         </div>
 
         {created ? (
           <>
-            <span className="register-card__success-icon" aria-hidden="true">
-              ✓
-            </span>
-
-            <p className="sm-eyebrow">Приємно познайомитися</p>
-            <h1 id="register-title" className="sm-serif">Ваш акаунт готовий</h1>
-
-            <p className="register-card__intro" role="status">
-              Реєстрація успішна. Тепер увійдіть зі своїм email і паролем.
-            </p>
-
             {onSwitchToLogin ? (
               <button
                 type="button"
@@ -154,12 +166,6 @@ function Register({ isModal = false, onClose, onSwitchToLogin }) {
           </>
         ) : (
           <>
-            <p className="sm-eyebrow">Приємно познайомитися</p>
-            <h1 id="register-title" className="sm-serif">Створити акаунт</h1>
-
-            <p className="register-card__intro">
-              Один крок до персональних рекомендацій.
-            </p>
 
             <form
               className="register-form"

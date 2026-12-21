@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import dishManagementService from '../../services/dishManagementService';
+import dishAvailabilityService from '../../services/dishAvailabilityService';
+import { imageUrl } from '../../services/dishesService';
 import restaurantsService from '../../services/restaurantsService';
 import { apiErrorMessage } from '../../services/apiError';
 import DishPhotos from './DishPhotos';
@@ -425,13 +427,58 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
     }, 'Інгредієнт створено та вибрано. Збережіть страву, щоб оновити склад.');
   }
 
+  const activeCount = dishes.filter((dish) => dish.status !== 'Archived').length;
+  const archivedCount = dishes.filter((dish) => dish.status === 'Archived').length;
+
+  async function toggleStopList(dish) {
+    if (operationRef.current || dish.status === 'Archived') return;
+    const currentlyAvailable = dish.status === 'Available' || dish.status === 'Active';
+    const nextAvailable = !currentlyAvailable;
+
+    operationRef.current = true;
+    setBusy(true);
+    setError('');
+    setMessage('');
+
+    try {
+      const updated = await dishAvailabilityService.updateDishAvailability(
+        restaurantId,
+        dish.id,
+        nextAvailable,
+      );
+      setDishes((current) =>
+        current.map((item) =>
+          item.id === dish.id
+            ? { ...item, status: updated?.status || (nextAvailable ? 'Available' : 'Unavailable') }
+            : item,
+        ),
+      );
+      setMessage(
+        nextAvailable
+          ? `Страву «${dish.name}» повернуто в наявність.`
+          : `Страву «${dish.name}» додано до стоп-листа.`,
+      );
+    } catch (failure) {
+      setError(apiErrorMessage(failure, 'Не вдалося оновити доступність страви.'));
+    } finally {
+      operationRef.current = false;
+      setBusy(false);
+    }
+  }
+
   return (
     <>
-      <div className="admin-toolbar restaurant-dishes__restaurant">
-        {restaurantIds.length > 1 ? (
-          <label className="admin-form__field">
-            Заклад
+      <div className="admin-section__heading">
+        <div>
+          <h1>Меню закладу</h1>
+          <p>Додавайте й редагуйте страви, керуйте їх доступністю та архівом.</p>
+        </div>
+
+        <div className="restaurant-dishes__head-actions">
+          {restaurantIds.length > 1 && (
             <select
+              className="restaurant-dishes__select-place"
+              aria-label="Обрати заклад"
               value={restaurantId}
               disabled={busy}
               onChange={(event) => {
@@ -443,7 +490,6 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
                 ) {
                   return;
                 }
-
                 onRestaurantChange(event.target.value);
               }}
             >
@@ -453,19 +499,19 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
                 </option>
               ))}
             </select>
-          </label>
-        ) : (
-          <div className="admin-form__field">
-            <span>Заклад</span>
-            <strong className="restaurant-dishes__restaurant-name">
-              {getRestaurantName(restaurantId)}
-            </strong>
-          </div>
-        )}
-
-        <Link className="admin-button" to={`/restaurants/${restaurantId}`}>
-          Відкрити меню
-        </Link>
+          )}
+          <Link className="admin-button" to="/restaurant-admin/categories">
+            + Додати категорію
+          </Link>
+          <button
+            className="admin-button admin-button--primary"
+            type="button"
+            disabled={busy || categories.length === 0}
+            onClick={() => openEditor()}
+          >
+            + Додати страву
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -501,22 +547,6 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
         </div>
       ) : (
         <>
-          <div className="admin-section__heading">
-            <div>
-              <h2>Страви меню</h2>
-              <p>Редагуйте склад, ціну, характеристики та фотографії.</p>
-            </div>
-
-            <button
-              className="admin-button admin-button--primary"
-              type="button"
-              disabled={busy || categories.length === 0}
-              onClick={() => openEditor()}
-            >
-              + Додати страву
-            </button>
-          </div>
-
           {categories.length === 0 && (
             <div className="admin-message">
               <p>Для додавання страви спочатку створіть категорію.</p>
@@ -723,136 +753,207 @@ function DishesManager({ restaurantId, restaurantIds, onRestaurantChange }) {
             </div>
           )}
 
-          <div className="admin-toolbar restaurant-dishes__filters">
-            <label className="admin-form__field">
-              Пошук за назвою
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Введіть назву страви"
-              />
-            </label>
-
-            <label className="admin-form__field">
-              Категорія
-              <select
-                value={categoryFilter}
-                onChange={(event) => setCategoryFilter(event.target.value)}
-              >
-                <option value="">Усі категорії</option>
+          <div className="admin-card">
+            <div className="restaurant-dishes__pills-bar">
+              <div className="restaurant-dishes__pills" role="group" aria-label="Фільтр категорій">
+                <button
+                  type="button"
+                  className={`restaurant-dishes__pill${categoryFilter === '' ? ' restaurant-dishes__pill--active' : ''}`}
+                  onClick={() => setCategoryFilter('')}
+                >
+                  Усі
+                </button>
                 {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
+                  <button
+                    key={category.id}
+                    type="button"
+                    className={`restaurant-dishes__pill${categoryFilter === String(category.id) ? ' restaurant-dishes__pill--active' : ''}`}
+                    onClick={() => setCategoryFilter(String(category.id))}
+                  >
                     {category.name}
-                  </option>
+                  </button>
                 ))}
-              </select>
-            </label>
+              </div>
 
-            <label className="admin-form__field">
-              Статус
-              <select
-                value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value)}
+              <div className="admin-search-box restaurant-dishes__search">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <input
+                  type="search"
+                  aria-label="Пошук страви"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Пошук за назвою..."
+                />
+              </div>
+            </div>
+
+            <div className="admin-tabs" role="tablist" aria-label="Статус страв">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={statusFilter === 'current'}
+                className={`admin-tab${statusFilter === 'current' ? ' admin-tab--active' : ''}`}
+                onClick={() => setStatusFilter('current')}
               >
-                <option value="current">Поточні страви</option>
-                <option value="archived">Архівні страви</option>
-                <option value="all">Усі страви</option>
-              </select>
-            </label>
+                Активні <span className="restaurant-dishes__tab-count">{activeCount}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={statusFilter === 'archived'}
+                className={`admin-tab${statusFilter === 'archived' ? ' admin-tab--active' : ''}`}
+                onClick={() => setStatusFilter('archived')}
+              >
+                Архів <span className="restaurant-dishes__tab-count">{archivedCount}</span>
+              </button>
+            </div>
+
+            {filteredDishes.length === 0 ? (
+              <div className="admin-card__empty">
+                {dishes.length === 0
+                  ? 'Страв поки немає. Додайте першу страву до меню.'
+                  : 'За обраними умовами страв не знайдено.'}
+              </div>
+            ) : (
+              <div className="admin-card__table-scroll">
+                <table className="admin-table admin-table--inside-card restaurant-dishes__table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Страва</th>
+                      <th scope="col">Категорія</th>
+                      <th scope="col">Вага</th>
+                      <th scope="col">Ціна</th>
+                      <th scope="col">Стоп-лист</th>
+                      <th scope="col">Дії</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {filteredDishes.map((dish) => {
+                      const isAvailable = dish.status === 'Active' || dish.status === 'Available';
+                      const thumbUrl = dish.photos?.[0]?.url
+                        ? imageUrl(dish.photos[0].url)
+                        : dish.imageUrl
+                          ? imageUrl(dish.imageUrl)
+                          : null;
+
+                      return (
+                        <tr key={dish.id}>
+                          <th scope="row">
+                            <div className="restaurant-dishes__dish-cell">
+                              <span className="restaurant-dishes__thumb" aria-hidden="true">
+                                {thumbUrl ? (
+                                  <img src={thumbUrl} alt="" />
+                                ) : (
+                                  <span>◎</span>
+                                )}
+                              </span>
+                              <div>
+                                <span className="admin-table__name">{dish.name}</span>
+                                {dish.description && (
+                                  <span className="admin-table__secondary">
+                                    {dish.description}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </th>
+
+                          <td>{getCategoryName(dish.categoryId)}</td>
+
+                          <td className="restaurant-dishes__weight">
+                            {dish.weightGrams != null ? `${dish.weightGrams} г` : '—'}
+                          </td>
+
+                          <td className="restaurant-dishes__price">
+                            {priceFormatter.format(dish.price)}
+                          </td>
+
+                          <td>
+                            {dish.status === 'Archived' ? (
+                              <span className="admin-status admin-status--inactive">
+                                {statusLabels.Archived}
+                              </span>
+                            ) : (
+                              <div className="admin-switch-cell">
+                                <button
+                                  type="button"
+                                  className={`admin-switch${isAvailable ? ' admin-switch--on' : ''}`}
+                                  disabled={busy}
+                                  aria-label={
+                                    isAvailable
+                                      ? `Додати «${dish.name}» у стоп-лист`
+                                      : `Повернути «${dish.name}» в наявність`
+                                  }
+                                  onClick={() => toggleStopList(dish)}
+                                >
+                                  <span className="admin-switch__thumb" />
+                                </button>
+                                <span className={`admin-switch__label${isAvailable ? '' : ' admin-switch__label--off'}`}>
+                                  {isAvailable ? 'В наявності' : 'Недоступно'}
+                                </span>
+                              </div>
+                            )}
+                          </td>
+
+                          <td className="admin-table__col-right">
+                            <div className="admin-table__compact-actions">
+                              <button
+                                className="admin-icon-btn"
+                                type="button"
+                                aria-label={`Редагувати страву «${dish.name}»`}
+                                title="Редагувати"
+                                disabled={busy || dish.status === 'Archived'}
+                                onClick={() => openEditor(dish)}
+                              >
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                                </svg>
+                              </button>
+
+                              {dish.status !== 'Archived' && (
+                                <button
+                                  className="admin-icon-btn"
+                                  type="button"
+                                  aria-label={`Архівувати страву «${dish.name}»`}
+                                  title="Архівувати"
+                                  disabled={busy}
+                                  onClick={() => requestArchive(dish)}
+                                >
+                                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <rect x="3" y="4" width="18" height="4" rx="1" />
+                                    <path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4" />
+                                  </svg>
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <div className="admin-card__footer">
+              Показано {filteredDishes.length} з {dishes.length} страв
+            </div>
           </div>
 
-          <p className="admin-section__count">
-            Показано: {filteredDishes.length} із {dishes.length}
-          </p>
-
-          {filteredDishes.length === 0 ? (
-            <div className="admin-message">
-              {dishes.length === 0
-                ? 'Страв поки немає. Додайте першу страву до меню.'
-                : 'За обраними умовами страв не знайдено.'}
+          <div className="admin-callout">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" />
+              <path d="M12 10.5v6M12 7.5h.01" strokeLinecap="round" />
+            </svg>
+            <div>
+              <strong>Стоп-лист чи архів?</strong> Стоп-лист тимчасово приховує страву з меню.
+              Архівація прибирає її з активного меню, але зберігає історію оцінок та відгуків.
             </div>
-          ) : (
-            <div className="admin-table-wrapper">
-              <table className="admin-table restaurant-dishes__table">
-                <thead>
-                  <tr>
-                    <th scope="col">Страва</th>
-                    <th scope="col">Категорія</th>
-                    <th scope="col">Ціна</th>
-                    <th scope="col">Статус</th>
-                    <th scope="col">Дії</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {filteredDishes.map((dish) => (
-                    <tr key={dish.id}>
-                      <th scope="row">
-                        <span className="admin-table__name">{dish.name}</span>
-                        {dish.description && (
-                          <span className="admin-table__secondary">
-                            {dish.description}
-                          </span>
-                        )}
-                      </th>
-
-                      <td>{getCategoryName(dish.categoryId)}</td>
-
-                      <td className="restaurant-dishes__price">
-                        {priceFormatter.format(dish.price)}
-                      </td>
-
-                      <td>
-                        <span
-                          className={`admin-status ${dish.status === 'Active' ||
-                            dish.status === 'Available'
-                            ? 'admin-status--active'
-                            : 'admin-status--inactive'
-                            }`}
-                        >
-                          {statusLabels[dish.status] || dish.status}
-                        </span>
-                      </td>
-
-                      <td>
-                        <div className="admin-table__actions">
-                          <button
-                            className="admin-button"
-                            type="button"
-                            disabled={busy || dish.status === 'Archived'}
-                            onClick={() => openEditor(dish)}
-                          >
-                            Редагувати
-                          </button>
-
-                          {dish.status !== 'Archived' && (
-                            <>
-                              <Link
-                                className="admin-button"
-                                to={`/restaurants/${restaurantId}/dishes/${dish.id}`}
-                              >
-                                Відкрити
-                              </Link>
-
-                              <button
-                                className="admin-button admin-button--danger"
-                                type="button"
-                                disabled={busy}
-                                onClick={() => requestArchive(dish)}
-                              >
-                                Архівувати
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          </div>
         </>
       )}
 

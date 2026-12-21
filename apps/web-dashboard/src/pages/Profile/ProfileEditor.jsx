@@ -247,14 +247,26 @@ function ProfileEditor({ session }) {
 
       <div className="profile-field">
         <label htmlFor="profile-email">Email</label>
-        <input id="profile-email" type="email" value={user.email || ''} readOnly aria-describedby="profile-email-note" />
-        <small id="profile-email-note">Не редагується</small>
+        <div className="profile-field__lock-wrap">
+          <input id="profile-email" type="email" value={user.email || ''} readOnly aria-describedby="profile-email-note" />
+          <svg className="profile-field__lock-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+        </div>
+        <small id="profile-email-note" className="profile-field__sr-hint">Не редагується</small>
       </div>
 
       <div className="profile-field">
         <label htmlFor="profile-role">Роль</label>
-        <input id="profile-role" type="text" value={ROLE_LABELS[user.role] || user.role || '—'} readOnly aria-describedby="profile-role-note" />
-        <small id="profile-role-note">Не редагується</small>
+        <div className="profile-field__lock-wrap">
+          <input id="profile-role" type="text" value={ROLE_LABELS[user.role] || user.role || '—'} readOnly aria-describedby="profile-role-note" />
+          <svg className="profile-field__lock-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+        </div>
+        <small id="profile-role-note" className="profile-field__sr-hint">Не редагується</small>
       </div>
 
       {notice && (

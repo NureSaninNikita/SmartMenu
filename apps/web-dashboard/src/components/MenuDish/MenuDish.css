@@ -43,7 +43,8 @@
 }
 
 .menu-dish--unavailable .menu-dish__image {
-  filter: saturate(0.5);
+  filter: grayscale(1);
+  opacity: 0.78;
 }
 
 .menu-dish__placeholder {
@@ -58,89 +59,72 @@
 
 .menu-dish__unavailable-badge {
   position: absolute;
+  top: 12px;
   left: 12px;
-  bottom: 12px;
-  padding: 5px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--unavailable-bg);
-  color: #fff;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--ink);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(18, 70, 75, 0.14);
 }
 
 .menu-dish__content {
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding: 16px 18px 18px;
+  gap: 8px;
+  padding: 14px 16px 16px;
   min-width: 0;
-}
-
-.menu-dish__category {
-  margin-bottom: 6px;
-  color: var(--primary);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
 }
 
 .menu-dish__title {
   margin: 0;
   font-family: var(--font-sans);
-  font-weight: 700;
-  font-size: 18px;
+  font-weight: 800;
+  font-size: 15px;
   line-height: 1.3;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 
-.menu-dish:hover .menu-dish__title {
-  color: var(--primary);
-}
-
-.menu-dish__description {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.55;
-}
-
-.menu-dish__bottom {
+.menu-dish__meta-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 14px;
-  border-top: 1px solid var(--line-soft);
-}
-
-.menu-dish__content > .menu-dish__bottom {
-  margin-top: 14px;
-}
-
-.menu-dish__price-wrap {
-  display: inline-flex;
   align-items: baseline;
+  justify-content: space-between;
   gap: 8px;
 }
 
 .menu-dish__price {
-  color: var(--ink);
-  font-size: 19px;
+  color: var(--primary);
+  font-size: 15px;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .menu-dish__weight {
   color: var(--muted);
   font-size: 12px;
   font-weight: 600;
+}
+
+.menu-dish__tags-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.menu-dish__tag-pill {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: #f3f7f6;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .menu-dish__status {
