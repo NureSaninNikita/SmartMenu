@@ -1,13 +1,16 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SmartMenu.Api.Data;
+using SmartMenu.Api.Recommendations;
 
 namespace SmartMenu.Api.Controllers;
 
 [ApiController]
 [Route("dishes")]
 public sealed class DishController(
-    SmartMenuDbContext db, PublicReviewsService publicReviews) : ControllerBase
+    SmartMenuDbContext db, PublicReviewsService publicReviews,
+    TasteSimilarityService similarity, ILogger<DishController> logger) : ControllerBase
 {
     [HttpGet("random")]
     [ResponseCache(NoStore = true)]
@@ -15,18 +18,72 @@ public sealed class DishController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<DishDetailsResponse>> GetRandom(CancellationToken cancellationToken)
     {
-        var dishes = db.Dishes.AsNoTracking()
+        var candidates = await db.Dishes.AsNoTracking()
             .Where(x => x.Status == DishStatuses.Available &&
                 x.Restaurant.Status == RestaurantStatuses.Active &&
-                x.Category.IsActive);
-        var count = await dishes.CountAsync(cancellationToken);
-        if (count == 0) return NotFound();
+                x.Category.IsActive && x.Photos.Any())
+            .Select(x => new
+            {
+                x.DishId,
+                IsHomepageEligible = x.Photos.OrderBy(photo => photo.Position)
+                    .Select(photo => photo.IsHomepageEligible).FirstOrDefault(),
+                RatingCount = db.DishRatings.Count(rating =>
+                    rating.DishId == x.DishId && rating.DeletedAt == null),
+                AverageRating = db.DishRatings
+                    .Where(rating => rating.DishId == x.DishId &&
+                        rating.DeletedAt == null)
+                    .Average(rating => (decimal?)rating.Value)
+            })
+            .ToArrayAsync(cancellationToken);
+        if (candidates.Length == 0) return NotFound();
 
-        var id = await dishes.OrderBy(x => x.DishId)
-            .Skip(Random.Shared.Next(count))
-            .Select(x => x.DishId)
-            .FirstOrDefaultAsync(cancellationToken);
-        return id == 0 ? NotFound() : await GetById(id, cancellationToken);
+        var fallbackCandidates = candidates;
+        if (int.TryParse(User.FindFirstValue("sub"), out var userId))
+        {
+            var ratedDishIds = await db.DishRatings.AsNoTracking()
+                .Where(x => x.UserId == userId && x.DeletedAt == null)
+                .Select(x => x.DishId)
+                .ToArrayAsync(cancellationToken);
+            var rated = ratedDishIds.ToHashSet();
+            var unseen = candidates.Where(x => !rated.Contains(x.DishId)).ToArray();
+            if (unseen.Length > 0) fallbackCandidates = unseen;
+
+            if (ratedDishIds.Length >= 5 && unseen.Length > 0)
+            {
+                try
+                {
+                    var profile = await similarity.GetProfileAsync(userId, cancellationToken);
+                    var scores = await similarity.GetDishScoresAsync(
+                        profile.Similarities, unseen.Select(x => x.DishId).ToArray(),
+                        cancellationToken);
+                    var personal = unseen.Where(x => scores.ContainsKey(x.DishId))
+                        .OrderByDescending(x => scores[x.DishId])
+                        .Take(10).ToArray();
+                    if (personal.Length > 0)
+                        return await GetById(
+                            personal[Random.Shared.Next(personal.Length)].DishId,
+                            cancellationToken);
+                }
+                catch (Exception exception) when (
+                    exception is not OperationCanceledException &&
+                    !cancellationToken.IsCancellationRequested)
+                {
+                    logger.LogWarning(exception,
+                        "Homepage recommendations failed for user {UserId}", userId);
+                }
+            }
+        }
+
+        var curated = fallbackCandidates.Where(x => x.IsHomepageEligible)
+            .OrderByDescending(x => x.RatingCount)
+            .ThenByDescending(x => x.AverageRating)
+            .Take(20).ToArray();
+        var pool = curated.Length > 0 ? curated : fallbackCandidates
+            .OrderByDescending(x => x.RatingCount)
+            .ThenByDescending(x => x.AverageRating)
+            .Take(20).ToArray();
+        return await GetById(pool[Random.Shared.Next(pool.Length)].DishId,
+            cancellationToken);
     }
 
     [HttpGet("{id:int}")]

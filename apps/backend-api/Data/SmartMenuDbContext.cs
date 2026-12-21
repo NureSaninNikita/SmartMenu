@@ -120,6 +120,7 @@ public sealed class SmartMenuDbContext(DbContextOptions<SmartMenuDbContext> opti
         {
             entity.HasKey(x => x.PhotoId);
             entity.Property(x => x.ImageUrl).HasMaxLength(2048);
+            entity.Property(x => x.IsHomepageEligible).HasDefaultValue(false);
             entity.HasIndex(x => new { x.DishId, x.Position }).IsUnique();
             entity.HasOne(x => x.Dish).WithMany(x => x.Photos).HasForeignKey(x => x.DishId).OnDelete(DeleteBehavior.Restrict);
             entity.ToTable(t => t.HasCheckConstraint("CK_dish_photo_position", "[position] BETWEEN 1 AND 3"));
