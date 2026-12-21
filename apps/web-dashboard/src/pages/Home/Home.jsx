@@ -93,18 +93,24 @@ function Home({ session, onOpenAuth }) {
     .sort((a, b) => b.count - a.count)
     .slice(0, 7);
 
+  const availableDishes = catalogDishes.filter((item) => item.status === 'Available');
+  const availableRestaurantIds = new Set(availableDishes.map((item) => item.restaurantId));
   const restaurantPreviewMap = new Map();
-  for (const item of catalogDishes) {
+  for (const item of availableDishes) {
     if (item.imageUrl && !restaurantPreviewMap.has(item.restaurantId)) {
       restaurantPreviewMap.set(item.restaurantId, item.imageUrl);
     }
   }
 
-  const popularDishes = catalogDishes.slice(0, 4);
-  const featuredRestaurants = restaurants.slice(0, 3).map((restaurant) => ({
-    ...restaurant,
-    previewImageUrl: restaurantPreviewMap.get(restaurant.id) || null,
-  }));
+  const popularDishes = availableDishes.filter((item) => item.imageUrl).slice(0, 4);
+  const featuredRestaurants = restaurants
+    .filter((restaurant) => availableRestaurantIds.has(restaurant.id) &&
+      (restaurant.logoUrl || restaurantPreviewMap.has(restaurant.id)))
+    .slice(0, 3)
+    .map((restaurant) => ({
+      ...restaurant,
+      previewImageUrl: restaurantPreviewMap.get(restaurant.id) || null,
+    }));
 
   const userName = session?.user?.firstName?.trim();
 
