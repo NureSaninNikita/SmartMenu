@@ -28,6 +28,10 @@ function Home({ session, onOpenAuth }) {
     async function loadHomeData() {
       setIsLoading(true);
       setError('');
+      setFeaturedDish(null);
+      setHomeCollections(null);
+      setCatalogDishes([]);
+      setRestaurants([]);
 
       try {
         const [randomResult, restaurantsResult, collectionsResult] = await Promise.allSettled([
@@ -78,7 +82,7 @@ function Home({ session, onOpenAuth }) {
       isActive = false;
       controller.abort();
     };
-  }, []);
+  }, [session?.token]);
 
   function handleSearchSubmit(event) {
     event.preventDefault();
