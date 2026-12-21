@@ -1,0 +1,86 @@
+.public-reviews {
+  min-width: 0;
+}
+
+.public-reviews__explanation {
+  margin: 20px 0 12px;
+  color: #62767b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.public-reviews__count {
+  margin: 0 0 16px;
+  color: #62767b;
+  font-size: 13px;
+}
+
+.public-reviews__match,
+.public-reviews__unknown {
+  display: inline-block;
+  margin-top: 7px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.public-reviews__match {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #e5f2f2;
+  color: #007986;
+}
+
+.public-reviews__unknown {
+  color: #62767b;
+}
+
+.public-reviews__message {
+  margin: 18px 0;
+  padding: 18px;
+  border: 1px solid #d5e2e3;
+  border-radius: 10px;
+  background: #fff;
+  color: #62767b;
+}
+
+.public-reviews__message p {
+  margin: 0 0 12px;
+}
+
+.public-reviews__pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 24px;
+  color: #62767b;
+  font-size: 13px;
+}
+
+.public-reviews__button {
+  min-height: 40px;
+  padding: 9px 16px;
+  border: 1px solid #d5e2e3;
+  border-radius: 9px;
+  background: #fff;
+  color: #134f57;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.public-reviews__button:hover:not(:disabled) {
+  border-color: #007986;
+  background: #edf6f6;
+}
+
+.public-reviews__button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.public-reviews__button:focus-visible {
+  outline: 3px solid #80b8be;
+  outline-offset: 3px;
+}
