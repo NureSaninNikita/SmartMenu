@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import DishCard from '../../components/DishCard/DishCard';
 import RestaurantCard from '../../components/RestaurantCard/RestaurantCard';
 import dishesService from '../../services/dishesService';
+import homeService from '../../services/homeService';
 import restaurantsService from '../../services/restaurantsService';
 import searchService from '../../services/searchService';
 import './Home.css';
@@ -16,6 +17,7 @@ function Home({ session, onOpenAuth }) {
   const [featuredDish, setFeaturedDish] = useState(null);
   const [restaurants, setRestaurants] = useState([]);
   const [catalogDishes, setCatalogDishes] = useState([]);
+  const [homeCollections, setHomeCollections] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -28,9 +30,10 @@ function Home({ session, onOpenAuth }) {
       setError('');
 
       try {
-        const [randomResult, restaurantsResult] = await Promise.allSettled([
+        const [randomResult, restaurantsResult, collectionsResult] = await Promise.allSettled([
           dishesService.getRandomDish(),
           restaurantsService.getRestaurants(),
+          homeService.getCollections({ signal: controller.signal }),
         ]);
 
         if (!isActive) return;
@@ -40,6 +43,7 @@ function Home({ session, onOpenAuth }) {
 
         setFeaturedDish(nextDish);
         setRestaurants(nextRestaurants);
+        setHomeCollections(collectionsResult.status === 'fulfilled' ? collectionsResult.value : null);
 
         if (nextRestaurants.length > 0) {
           try {
@@ -102,8 +106,9 @@ function Home({ session, onOpenAuth }) {
     }
   }
 
-  const popularDishes = availableDishes.filter((item) => item.imageUrl).slice(0, 4);
-  const featuredRestaurants = restaurants
+  const popularDishes = homeCollections?.popularDishes ??
+    availableDishes.filter((item) => item.imageUrl).slice(0, 4);
+  const fallbackRestaurants = restaurants
     .filter((restaurant) => availableRestaurantIds.has(restaurant.id) &&
       (restaurant.logoUrl || restaurantPreviewMap.has(restaurant.id)))
     .slice(0, 3)
@@ -111,6 +116,7 @@ function Home({ session, onOpenAuth }) {
       ...restaurant,
       previewImageUrl: restaurantPreviewMap.get(restaurant.id) || null,
     }));
+  const featuredRestaurants = homeCollections?.recommendedRestaurants ?? fallbackRestaurants;
 
   const userName = session?.user?.firstName?.trim();
 
