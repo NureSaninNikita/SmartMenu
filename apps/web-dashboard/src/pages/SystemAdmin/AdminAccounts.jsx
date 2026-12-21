@@ -83,6 +83,7 @@ function AdminAccounts({ currentUserId }) {
   const [actionError, setActionError] = useState('');
   const [message, setMessage] = useState('');
   const [assignmentUserId, setAssignmentUserId] = useState(null);
+  const [search, setSearch] = useState('');
 
   const operationInProgress = useRef(false);
 
@@ -263,6 +264,13 @@ function AdminAccounts({ currentUserId }) {
     ? Math.max(1, Math.ceil(accounts.total / accounts.pageSize))
     : 1;
 
+  const q = search.trim().toLocaleLowerCase('uk-UA');
+  const visibleAccounts = (accounts?.items || []).filter((account) => {
+    if (!q) return true;
+    return [account.firstName, account.lastName, account.email]
+      .some((val) => (val || '').toLocaleLowerCase('uk-UA').includes(q));
+  });
+
   return (
     <section
       className="admin-section"
@@ -272,7 +280,7 @@ function AdminAccounts({ currentUserId }) {
         <div>
           <h2 id="admin-accounts-title">Акаунти</h2>
           <p>
-            Доступ користувачів і призначення адміністраторів закладів.
+            Керуйте активністю акаунтів, призначайте ролі та прив’язуйте заклади.
           </p>
         </div>
       </header>
@@ -321,29 +329,40 @@ function AdminAccounts({ currentUserId }) {
           </button>
         </div>
       ) : accounts ? (
-        <>
-          <p className="admin-section__count">
-            Усього акаунтів: {accounts.total}
-          </p>
+        <div className="admin-card">
+          <div className="admin-card__top">
+            <h3 className="admin-card__title">Список акаунтів</h3>
+            <div className="admin-search-box">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                type="search"
+                aria-label="Пошук акаунтів"
+                placeholder="Пошук за ім'ям або ел. поштою..."
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
+          </div>
 
-          {accounts.items.length > 0 ? (
-            <div className="admin-table-wrapper">
-              <table className="admin-table">
-                <caption className="admin-table__caption">
-                  Акаунти користувачів системи
-                </caption>
-
+          {visibleAccounts.length > 0 ? (
+            <div className="admin-card__table-scroll">
+              <table className="admin-table admin-table--inside-card">
                 <thead>
                   <tr>
-                    <th scope="col">Користувач</th>
-                    <th scope="col">Роль і стан</th>
-                    <th scope="col">Заклади</th>
+                    <th scope="col">Ім’я</th>
+                    <th scope="col">Ел. пошта</th>
+                    <th scope="col">Роль</th>
+                    <th scope="col">Прив’язаний заклад</th>
+                    <th scope="col">Активність</th>
                     <th scope="col">Дії</th>
                   </tr>
                 </thead>
 
                 <tbody>
-                  {accounts.items.map((account) => {
+                  {visibleAccounts.map((account) => {
                     const isCurrentUser =
                       String(account.id) === String(currentUserId);
 
@@ -353,36 +372,26 @@ function AdminAccounts({ currentUserId }) {
                     return (
                       <tr key={account.id}>
                         <th scope="row">
-                          <span className="admin-table__name">
-                            <span className="admin-account__id">
-                              #{account.id}
+                          <div className="admin-account__name-row">
+                            <span className="admin-table__name">
+                              {`${account.firstName || ''} ${account.lastName || ''}`.trim() || `ID #${account.id}`}
                             </span>
-                            {' '}
-                            {account.firstName} {account.lastName}
-                            {isCurrentUser && ' · це ти'}
-                          </span>
-
-                          <span className="admin-table__secondary">
-                            {account.email || 'Email не вказано'}
-                          </span>
+                            {isCurrentUser && (
+                              <span className="admin-account__self-badge">Ви</span>
+                            )}
+                          </div>
                         </th>
 
                         <td>
-                          <div className="admin-account__role">
-                            <span>
-                              {roleLabels[account.role] || account.role}
-                            </span>
+                          <span className="admin-table__email">
+                            {account.email || 'Email не вказано'}
+                          </span>
+                        </td>
 
-                            <span
-                              className={`admin-status admin-status--${
-                                account.isActive ? 'active' : 'inactive'
-                              }`}
-                            >
-                              {account.isActive
-                                ? 'Активний'
-                                : 'Заблокований'}
-                            </span>
-                          </div>
+                        <td>
+                          <span className="admin-table__role">
+                            {roleLabels[account.role] || account.role}
+                          </span>
                         </td>
 
                         <td>
@@ -425,7 +434,7 @@ function AdminAccounts({ currentUserId }) {
                               })
                             ) : (
                               <span className="admin-table__secondary">
-                                Немає призначень
+                                Не прив’язано
                               </span>
                             )}
                           </div>
@@ -445,7 +454,7 @@ function AdminAccounts({ currentUserId }) {
                               ) : restaurantsError ? (
                                 <p className="admin-table__secondary">
                                   Список закладів недоступний.
-                                  Повтори завантаження вище.
+                                  Повторіть завантаження вище.
                                 </p>
                               ) : (
                                 <AccountAssignment
@@ -464,11 +473,36 @@ function AdminAccounts({ currentUserId }) {
                         </td>
 
                         <td>
+                          <div className="admin-switch-cell">
+                            <button
+                              type="button"
+                              className={`admin-switch${account.isActive ? ' admin-switch--on' : ''}`}
+                              disabled={pending || isCurrentUser}
+                              aria-label={account.isActive ? 'Заблокувати' : 'Активувати'}
+                              title={
+                                isCurrentUser
+                                  ? 'Власний акаунт заблокувати не можна'
+                                  : account.isActive
+                                    ? 'Заблокувати акаунт'
+                                    : 'Активувати акаунт'
+                              }
+                              onClick={() => changeActivity(account)}
+                            >
+                              <span className="admin-switch__thumb" />
+                            </button>
+                            <span className={`admin-switch__label${account.isActive ? '' : ' admin-switch__label--off'}`}>
+                              {account.isActive ? 'Активний' : 'Заблокований'}
+                            </span>
+                          </div>
+                        </td>
+
+                        <td>
                           <div className="admin-table__actions">
                             {account.role !== 'SystemAdmin' && (
                               <button
-                                className="admin-button"
+                                className="admin-link-action"
                                 type="button"
+                                aria-label={assignmentOpen ? 'Закрити' : '+ Заклад'}
                                 disabled={
                                   pending ||
                                   !account.isActive ||
@@ -488,29 +522,9 @@ function AdminAccounts({ currentUserId }) {
                                   )
                                 }
                               >
-                                {assignmentOpen ? 'Закрити' : '+ Заклад'}
+                                {assignmentOpen ? 'Закрити' : 'Призначити роль'}
                               </button>
                             )}
-
-                            <button
-                              className={
-                                account.isActive
-                                  ? 'admin-button admin-button--danger'
-                                  : 'admin-button'
-                              }
-                              type="button"
-                              disabled={pending || isCurrentUser}
-                              title={
-                                isCurrentUser
-                                  ? 'Власний акаунт заблокувати не можна'
-                                  : undefined
-                              }
-                              onClick={() => changeActivity(account)}
-                            >
-                              {account.isActive
-                                ? 'Заблокувати'
-                                : 'Активувати'}
-                            </button>
                           </div>
                         </td>
                       </tr>
@@ -520,40 +534,44 @@ function AdminAccounts({ currentUserId }) {
               </table>
             </div>
           ) : (
-            <p className="admin-message">
-              На цій сторінці акаунтів немає.
-            </p>
+            <div className="admin-card__empty">
+              На цій сторінці акаунтів не знайдено.
+            </div>
           )}
 
-          {totalPages > 1 && (
-            <nav
-              className="admin-pagination"
-              aria-label="Сторінки акаунтів"
-            >
-              <button
-                className="admin-button"
-                type="button"
-                disabled={pending || page <= 1}
-                onClick={() => movePage(page - 1)}
-              >
-                Назад
-              </button>
+          <div className="admin-card__footer admin-card__footer--split">
+            <span>Показано {visibleAccounts.length} з {accounts.total} записів</span>
 
-              <span>
-                Сторінка {page} із {totalPages}
-              </span>
-
-              <button
-                className="admin-button"
-                type="button"
-                disabled={pending || page >= totalPages}
-                onClick={() => movePage(page + 1)}
+            {totalPages > 1 && (
+              <nav
+                className="admin-pagination admin-pagination--inline"
+                aria-label="Сторінки акаунтів"
               >
-                Далі
-              </button>
-            </nav>
-          )}
-        </>
+                <button
+                  className="admin-button admin-button--sm"
+                  type="button"
+                  disabled={pending || page <= 1}
+                  onClick={() => movePage(page - 1)}
+                >
+                  Назад
+                </button>
+
+                <span>
+                  Сторінка {page} із {totalPages}
+                </span>
+
+                <button
+                  className="admin-button admin-button--sm"
+                  type="button"
+                  disabled={pending || page >= totalPages}
+                  onClick={() => movePage(page + 1)}
+                >
+                  Далі
+                </button>
+              </nav>
+            )}
+          </div>
+        </div>
       ) : null}
     </section>
   );

@@ -11,7 +11,6 @@ function ActiveFilters({ filters, onRemove, onReset }) {
     const bar = barRef.current;
     if (!header || !bar) return undefined;
 
-    // The header wraps on mobile and for admin accounts; measure its real height.
     const updateOffset = () => {
       bar.style.setProperty('--filters-header-height', `${header.getBoundingClientRect().height}px`);
     };

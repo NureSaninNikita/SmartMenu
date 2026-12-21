@@ -292,7 +292,6 @@ function Dishes() {
     sortBy,
   ]);
 
-  // Derive chips from URL state so sidebar controls, reloads and history stay in sync.
   const activeFilters = [];
   function addFilter(key, value, label) {
     activeFilters.push({ id: `${key}:${value}`, key, value: String(value), label });

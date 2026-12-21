@@ -38,8 +38,11 @@ function Header({ session, onLogout, onOpenAuth }) {
   const navigate = useNavigate();
 
   const user = session?.user;
-  const name = user?.firstName?.trim() || 'Кабінет';
-  const initial = name.charAt(0).toLocaleUpperCase('uk-UA');
+  const name = user?.firstName?.trim() || 'Мій профіль';
+  const initial =
+    [user?.firstName, user?.lastName]
+      .map((part) => (part || '').trim().charAt(0).toLocaleUpperCase('uk-UA'))
+      .join('') || name.charAt(0).toLocaleUpperCase('uk-UA');
 
   function linkClass({ isActive }) {
     return isActive
@@ -105,7 +108,7 @@ function Header({ session, onLogout, onOpenAuth }) {
                   initial={initial}
                   src={imageUrl(user.avatarUrl)}
                 />
-                <span className="header__user-name">{name}</span>
+                <span className="header__user-name">Мій профіль</span>
               </NavLink>
 
               <button

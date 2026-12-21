@@ -18,6 +18,8 @@ import authService from './services/authService';
 import { AUTH_CHANGE_EVENT, readSession } from './services/authSession';
 import DishAvailability from './pages/RestaurantAdmin/DishAvailability';
 import RestaurantAnalytics from './pages/RestaurantAdmin/RestaurantAnalytics';
+import RestaurantQr from './pages/RestaurantAdmin/RestaurantQr';
+import QrMenu from './pages/QrMenu/QrMenu';
 
 function ProtectedPage({ session, roles, children }) {
   const location = useLocation();
@@ -83,9 +85,11 @@ function Footer({ session, onOpenAuth }) {
 }
 
 function App() {
+  const location = useLocation();
   const [session, setSession] = useState(readSession);
   const [authModal, setAuthModal] = useState(null);
   const [authPrefillEmail, setAuthPrefillEmail] = useState('');
+  const isQrRoute = location.pathname.startsWith('/qr/');
 
   useEffect(() => {
     const updateSession = () => setSession(readSession());
@@ -105,17 +109,29 @@ function App() {
 
   return (
     <div className="app-shell">
-      <Header
-        session={session}
-        onLogout={authService.logout}
-        onOpenAuth={(mode) => setAuthModal(mode)}
-      />
+      {!isQrRoute && (
+        <Header
+          session={session}
+          onLogout={authService.logout}
+          onOpenAuth={(mode) => setAuthModal(mode)}
+        />
+      )}
 
       <Routes>
+        <Route
+          path="/qr/:restaurantId"
+          element={
+            <QrMenu
+              session={session}
+              onLogout={authService.logout}
+              onOpenAuth={setAuthModal}
+            />
+          }
+        />
         <Route path="/restaurants/:restaurantId/dishes/:dishId/reviews" element={<DishReviewsPage session={session} onOpenAuth={setAuthModal} />} />
         <Route path="/" element={<Home session={session} onOpenAuth={setAuthModal} />} />
         <Route path="/dishes" element={<Dishes />} />
-        <Route path="/restaurants" element={<Restaurants session={session} />} />
+        <Route path="/restaurants" element={<Restaurants session={session} onOpenAuth={setAuthModal} />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/restaurants/:restaurantId/dishes/:dishId" element={<Dish session={session} onOpenAuth={setAuthModal} />} />
@@ -124,7 +140,7 @@ function App() {
           path="/restaurant-admin"
           element={
             <ProtectedPage session={session} roles={['RestaurantAdmin']}>
-              <RestaurantAdmin />
+              <RestaurantAdmin session={session} onLogout={authService.logout} />
             </ProtectedPage>
           }
         >
@@ -145,16 +161,20 @@ function App() {
             path="availability"
             element={<DishAvailability session={session} />}
           />
+          <Route
+            path="qr"
+            element={<RestaurantQr session={session} />}
+          />
         </Route>
         <Route path="/profile" element={
           <ProtectedPage session={session}><Profile session={session} onLogout={authService.logout} /></ProtectedPage>
         } />
         <Route path="/admin" element={
-          <ProtectedPage session={session} roles={['SystemAdmin']}><SystemAdmin currentUserId={session?.user.id} /></ProtectedPage>
+          <ProtectedPage session={session} roles={['SystemAdmin']}><SystemAdmin currentUserId={session?.user.id} session={session} onLogout={authService.logout} /></ProtectedPage>
         } />
       </Routes>
 
-      <Footer session={session} onOpenAuth={setAuthModal} />
+      {!isQrRoute && <Footer session={session} onOpenAuth={setAuthModal} />}
 
       {authModal === 'login' && (
         <Login

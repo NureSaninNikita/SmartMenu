@@ -21,12 +21,55 @@ import '../../components/Feedback/Feedback.css';
 import './Profile.css';
 
 const PROFILE_TABS = [
-  { id: 'profile', label: 'Профіль' },
-//  { id: 'ratings', label: 'Мої оцінки' },
+  { id: 'profile', label: 'Особисті дані' },
+  { id: 'taste', label: 'Смаковий профіль' },
   { id: 'reviews', label: 'Мої відгуки' },
-  { id: 'whitelist', label: 'Білий список' },
-  { id: 'blacklist', label: 'Чорний список' },
 ];
+
+const TASTE_STORAGE_KEY = 'smartmenu_taste_profile_v1';
+const TASTE_LEVEL_LABELS = {
+  1: 'Мінімальна',
+  2: 'Помірна',
+  3: 'Середня',
+  4: 'Висока',
+  5: 'Максимальна',
+};
+const TASTE_DIMENSIONS = [
+  { key: 'spiciness', label: 'Гострота' },
+  { key: 'sweetness', label: 'Солодкість' },
+  { key: 'saltiness', label: 'Солоність' },
+  { key: 'herbs', label: 'Пряність' },
+];
+const CUISINE_OPTIONS = [
+  'Українська',
+  'Італійська',
+  'Грузинська',
+  'Азійська',
+  'Вегетаріанські страви',
+  'Десерти',
+];
+const DEFAULT_TASTE = {
+  spiciness: 2,
+  sweetness: 3,
+  saltiness: 2,
+  herbs: 4,
+  cuisines: ['Українська', 'Десерти'],
+};
+
+function readTasteProfile() {
+  try {
+    const raw = localStorage.getItem(TASTE_STORAGE_KEY);
+    if (!raw) return DEFAULT_TASTE;
+    const parsed = JSON.parse(raw);
+    return {
+      ...DEFAULT_TASTE,
+      ...parsed,
+      cuisines: Array.isArray(parsed.cuisines) ? parsed.cuisines : DEFAULT_TASTE.cuisines,
+    };
+  } catch {
+    return DEFAULT_TASTE;
+  }
+}
 
 function Profile({ session, onLogout }) {
   const navigate = useNavigate();
@@ -36,12 +79,9 @@ function Profile({ session, onLogout }) {
   const tabParam = searchParams.get('tab');
   const activeTab = PROFILE_TABS.some((t) => t.id === tabParam) ? tabParam : 'profile';
 
-  const [reviews, setReviews] = useState([]);
-  const [reviewsLoading, setReviewsLoading] = useState(false);
-  const [, setReviewsError] = useState('');
-
   const [prefs, setPrefs] = useState(readPreferences);
-  const [listSearch, setListSearch] = useState('');
+  const [taste, setTaste] = useState(readTasteProfile);
+  const [tasteSaved, setTasteSaved] = useState(false);
   const [newIngredient, setNewIngredient] = useState('');
 
   useEffect(() => {
@@ -50,38 +90,35 @@ function Profile({ session, onLogout }) {
     return () => window.removeEventListener(PREFS_CHANGE_EVENT, sync);
   }, []);
 
-
-  useEffect(() => {
-    if (activeTab !== 'ratings') return undefined;
-    let active = true;
-
-    async function fetchInitial() {
-      await Promise.resolve();
-      if (!active) return;
-      setReviewsLoading(true);
-      setReviewsError('');
-      try {
-        const result = await reviewService.getMyReviews();
-        if (active) setReviews(result);
-      } catch (failure) {
-        if (active) {
-          setReviewsError(apiErrorMessage(failure, 'Не вдалося завантажити дані.'));
-        }
-      } finally {
-        if (active) setReviewsLoading(false);
-      }
-    }
-
-    fetchInitial();
-    return () => { active = false; };
-  }, [activeTab]);
-
   function setTab(tab) {
-    setListSearch('');
     setSearchParams(
       tab === 'profile' ? new URLSearchParams() : new URLSearchParams({ tab }),
       { replace: true }
     );
+  }
+
+  function handleSaveTaste() {
+    try {
+      localStorage.setItem(TASTE_STORAGE_KEY, JSON.stringify(taste));
+    } catch {
+    
+    }
+    setTasteSaved(true);
+  }
+
+  function handleResetTaste() {
+    setTaste(DEFAULT_TASTE);
+    setTasteSaved(false);
+  }
+
+  function toggleCuisine(cuisine) {
+    setTasteSaved(false);
+    setTaste((prev) => ({
+      ...prev,
+      cuisines: prev.cuisines.includes(cuisine)
+        ? prev.cuisines.filter((c) => c !== cuisine)
+        : [...prev.cuisines, cuisine],
+    }));
   }
 
   function handleAddBlacklistIngredient(event) {
@@ -96,100 +133,79 @@ function Profile({ session, onLogout }) {
     navigate('/', { replace: true });
   }
 
-  const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Користувач';
-  const initial = (user.firstName || user.email || 'U').charAt(0).toLocaleUpperCase('uk-UA');
-  const q = listSearch.trim().toLocaleLowerCase('uk-UA');
-
-  const ratedReviews = reviews.filter((r) => r.rating != null);
-
-  const filteredWhitelistDishes = prefs.whitelistDishes.filter(
-    (item) =>
-      !q ||
-      item.title.toLocaleLowerCase('uk-UA').includes(q) ||
-      (item.restaurantName || '').toLocaleLowerCase('uk-UA').includes(q)
-  );
-  const filteredWhitelistRestaurants = prefs.whitelistRestaurants.filter(
-    (item) => !q || item.name.toLocaleLowerCase('uk-UA').includes(q)
-  );
-
-  const filteredBlacklistDishes = prefs.blacklistDishes.filter(
-    (item) =>
-      !q ||
-      item.title.toLocaleLowerCase('uk-UA').includes(q) ||
-      (item.restaurantName || '').toLocaleLowerCase('uk-UA').includes(q)
-  );
-  const filteredBlacklistRestaurants = prefs.blacklistRestaurants.filter(
-    (item) => !q || item.name.toLocaleLowerCase('uk-UA').includes(q)
-  );
+  const initial = [user.firstName, user.lastName]
+    .map((n) => (n || '').trim().charAt(0).toLocaleUpperCase('uk-UA'))
+    .join('') || (user.email || 'U').charAt(0).toLocaleUpperCase('uk-UA');
 
   return (
     <main className="profile-page">
-      <header className="profile-page__header">
-        <div>
-          <span className="sm-eyebrow">Особистий кабінет</span>
-          <h1>Вітаємо, {user.firstName || 'користувачу'}</h1>
-        </div>
-        <p className="profile-page__intro">
-          Налаштуйте вподобання, щоб SmartMenu точніше добирав страви для вас.
-        </p>
-      </header>
+      <section className="profile-card">
+        <header className="profile-card__header">
+          <div className="profile-card__title-group">
+            <h1>Мій профіль</h1>
+            <p className="profile-card__subtitle">
+              Керуйте особистими даними, смаковими вподобаннями та відгуками.
+            </p>
+          </div>
 
-      <div className="profile-layout">
-        <aside className="profile-sidebar">
-          <div className="profile-sidebar__user">
+          <div className="profile-card__user-chip">
             <UserAvatar
-              className="profile-sidebar__avatar sm-serif"
+              className="profile-sidebar__avatar"
               initial={initial}
               src={imageUrl(user.avatarUrl)}
             />
-            <h2 className="profile-sidebar__name sm-serif">{fullName}</h2>
-            <p className="profile-sidebar__email">{user.email || 'Email не вказано'}</p>
+            <div className="profile-card__user-meta">
+              <h2 className="profile-card__greeting">
+                Вітаємо, {user.firstName || 'користувачу'}
+              </h2>
+              <button
+                type="button"
+                className="profile-card__logout-inline"
+                onClick={handleLogout}
+              >
+                Вийти
+              </button>
+            </div>
           </div>
+        </header>
 
-          <nav className="profile-sidebar__nav" aria-label="Розділи профілю">
+        <nav className="profile-tabs" aria-label="Розділи профілю">
+          <div className="profile-tabs__list" role="tablist">
             {PROFILE_TABS.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
+                role="tab"
+                aria-selected={activeTab === tab.id}
                 className={
                   activeTab === tab.id
-                    ? 'profile-nav-btn profile-nav-btn--active'
-                    : 'profile-nav-btn'
+                    ? 'profile-tab profile-tab--active'
+                    : 'profile-tab'
                 }
                 onClick={() => setTab(tab.id)}
               >
                 {tab.label}
               </button>
             ))}
+          </div>
 
+          <div className="profile-tabs__extra">
             {user.role === 'RestaurantAdmin' && (
-              <Link to="/restaurant-admin" className="profile-nav-link">
+              <Link to="/restaurant-admin" className="profile-tabs__role-link">
                 Керування закладом →
               </Link>
             )}
-
             {user.role === 'SystemAdmin' && (
-              <Link to="/admin" className="profile-nav-link">
+              <Link to="/admin" className="profile-tabs__role-link">
                 Панель адміністратора →
               </Link>
             )}
-          </nav>
+          </div>
+        </nav>
 
-          <button
-            type="button"
-            className="profile-sidebar__logout"
-            onClick={handleLogout}
-          >
-            Вийти з профілю
-          </button>
-        </aside>
-
-        <section className="profile-panel">
+        <div className="profile-card__body">
           {activeTab === 'profile' && (
             <>
-              <span className="sm-eyebrow">Особисті дані</span>
-              <h2 className="profile-panel__title">Редагування профілю</h2>
-
               <ProfileEditor key={user.id} session={session} />
 
               {user.restaurantIds?.length > 0 && (
@@ -207,208 +223,181 @@ function Profile({ session, onLogout }) {
             </>
           )}
 
-          {activeTab === 'ratings' && (
-            <>
-              <span className="sm-eyebrow">Ваша активність</span>
-              <h2 className="profile-panel__title">Мої оцінки</h2>
+          {activeTab === 'taste' && (
+            <div className="taste-profile">
+              <div className="taste-card taste-card--intro">
+                <div className="taste-card__head">
+                  <div className="taste-card__title-row">
+                    <span className="taste-card__icon" aria-hidden="true">✦</span>
+                    <h3>Ваш смаковий профіль</h3>
+                  </div>
+                  <span className="taste-card__status">• Активний</span>
+                </div>
+                <p className="taste-card__desc">
+                  Параметри оновлюються автоматично після ваших оцінок страв, а також ви можете уточнити їх вручну.
+                </p>
+              </div>
 
-              {reviewsLoading ? (
-                <div className="profile-empty-box" role="status">
-                  <p>Завантажуємо оцінки…</p>
-                </div>
-              ) : ratedReviews.length === 0 ? (
-                <div className="profile-empty-box">
-                  <span className="profile-empty-box__icon" aria-hidden="true">☆</span>
-                  <h3 className="sm-serif">Оцінок поки немає</h3>
-                  <p>Оцініть страви у меню ресторанів — вони з’являться тут.</p>
-                </div>
-              ) : (
-                <ul className="feedback-list">
-                  {ratedReviews.map((review) => (
-                    <li key={review.id} className="feedback-item">
-                      <div className="feedback-item__head">
-                        <h3 className="feedback-item__author">Страва №{review.dishId}</h3>
-                        <span className="feedback-item__rating">★ {review.rating} / 5</span>
+              <div className="taste-card">
+                <h3 className="taste-card__section-title">Смакові вподобання</h3>
+                <p className="taste-card__desc">
+                  Оберіть бажану інтенсивність кожного смаку за шкалою від 1 до 5.
+                </p>
+
+                <div className="taste-grid">
+                  {TASTE_DIMENSIONS.map((dim) => (
+                    <div key={dim.key} className="taste-dim">
+                      <div className="taste-dim__head">
+                        <strong>{dim.label}</strong>
+                        <span>
+                          {taste[dim.key]}/5 · {TASTE_LEVEL_LABELS[taste[dim.key]]}
+                        </span>
                       </div>
-                      <p className="feedback-item__text">{review.text}</p>
-                    </li>
+                      <div className="taste-dim__scale" role="group" aria-label={dim.label}>
+                        {[1, 2, 3, 4, 5].map((level) => (
+                          <button
+                            key={level}
+                            type="button"
+                            className={
+                              taste[dim.key] === level
+                                ? 'taste-dim__btn taste-dim__btn--active'
+                                : 'taste-dim__btn'
+                            }
+                            onClick={() => {
+                              setTasteSaved(false);
+                              setTaste((prev) => ({ ...prev, [dim.key]: level }));
+                            }}
+                          >
+                            {level}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   ))}
-                </ul>
-              )}
-            </>
+                </div>
+              </div>
+
+              <div className="taste-card">
+                <h3 className="taste-card__section-title">Улюблені кухні та категорії</h3>
+                <p className="taste-card__desc">Можна обрати кілька варіантів.</p>
+
+                <div className="taste-cuisines">
+                  {CUISINE_OPTIONS.map((cuisine) => {
+                    const selected = taste.cuisines.includes(cuisine);
+                    return (
+                      <button
+                        key={cuisine}
+                        type="button"
+                        className={
+                          selected
+                            ? 'taste-cuisine-pill taste-cuisine-pill--active'
+                            : 'taste-cuisine-pill'
+                        }
+                        onClick={() => toggleCuisine(cuisine)}
+                      >
+                        {selected ? `✓ ${cuisine}` : cuisine}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {tasteSaved && (
+                  <p className="profile-notice" role="status" style={{ marginTop: 14 }}>
+                    Смаковий профіль збережено.
+                  </p>
+                )}
+
+                <div className="taste-card__actions">
+                  <button type="button" className="profile-cancel-btn" onClick={handleResetTaste}>
+                    Скинути
+                  </button>
+                  <button type="button" className="profile-save-btn" onClick={handleSaveTaste}>
+                    Зберегти смаковий профіль
+                  </button>
+                </div>
+              </div>
+
+              <div className="taste-card">
+                <h3 className="taste-card__section-title">Обрані та приховані позиції</h3>
+                <div className="profile-list-group">
+                  <h4>Білий список страв ({prefs.whitelistDishes.length})</h4>
+                  {prefs.whitelistDishes.length === 0 ? (
+                    <p className="profile-list-empty">Поки що немає обраних страв.</p>
+                  ) : (
+                    <ul className="profile-pref-list">
+                      {prefs.whitelistDishes.map((item) => (
+                        <li key={item.id}>
+                          <Link to={`/restaurants/${item.restaurantId}/dishes/${item.id}`}>
+                            <strong>{item.title}</strong>
+                            {item.restaurantName && <span>{item.restaurantName}</span>}
+                          </Link>
+                          <button type="button" onClick={() => setPrefs(toggleWhitelistDish(item))}>
+                            Прибрати
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="profile-list-group">
+                  <h4>Приховані страви ({prefs.blacklistDishes.length})</h4>
+                  {prefs.blacklistDishes.length === 0 ? (
+                    <p className="profile-list-empty">Прихованих страв немає.</p>
+                  ) : (
+                    <ul className="profile-pref-list">
+                      {prefs.blacklistDishes.map((item) => (
+                        <li key={item.id}>
+                          <Link to={`/restaurants/${item.restaurantId}/dishes/${item.id}`}>
+                            <strong>{item.title}</strong>
+                            {item.restaurantName && <span>{item.restaurantName}</span>}
+                          </Link>
+                          <button type="button" onClick={() => setPrefs(toggleBlacklistDish(item))}>
+                            Повернути
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="profile-list-group">
+                  <h4>Приховані інгредієнти</h4>
+                  <form className="profile-ingredient-add" onSubmit={handleAddBlacklistIngredient}>
+                    <input
+                      type="text"
+                      placeholder="Наприклад, арахіс"
+                      value={newIngredient}
+                      onChange={(event) => setNewIngredient(event.target.value)}
+                    />
+                    <button type="submit">Додати</button>
+                  </form>
+                  {prefs.blacklistIngredients.length > 0 && (
+                    <div className="profile-chips">
+                      {prefs.blacklistIngredients.map((item) => (
+                        <span key={item} className="profile-chip">
+                          {item}
+                          <button
+                            type="button"
+                            aria-label={`Видалити ${item}`}
+                            onClick={() => setPrefs(removeBlacklistIngredient(item))}
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
           )}
 
           {activeTab === 'reviews' && (
             <MyReviews key={session.user.id} session={session} />
           )}
-
-          {activeTab === 'whitelist' && (
-            <>
-              <span className="sm-eyebrow">Постійні вподобання</span>
-              <h2 className="profile-panel__title">Білий список</h2>
-              <p className="profile-panel__sub">
-                Обрані об’єкти мають пріоритет у видачі.
-              </p>
-
-              <div className="profile-list-search">
-                <span aria-hidden="true">⌕</span>
-                <input
-                  type="search"
-                  placeholder="Знайти страву або ресторан"
-                  value={listSearch}
-                  onChange={(event) => setListSearch(event.target.value)}
-                />
-              </div>
-
-              <div className="profile-list-group">
-                <h3 className="sm-serif">Страви</h3>
-                {filteredWhitelistDishes.length === 0 ? (
-                  <p className="profile-list-empty">Поки що немає обраних страв.</p>
-                ) : (
-                  <ul className="profile-pref-list">
-                    {filteredWhitelistDishes.map((item) => (
-                      <li key={item.id}>
-                        <Link to={`/restaurants/${item.restaurantId}/dishes/${item.id}`}>
-                          <strong>{item.title}</strong>
-                          {item.restaurantName && <span>{item.restaurantName}</span>}
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => setPrefs(toggleWhitelistDish(item))}
-                        >
-                          Прибрати
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              <div className="profile-list-group">
-                <h3 className="sm-serif">Ресторани</h3>
-                {filteredWhitelistRestaurants.length === 0 ? (
-                  <p className="profile-list-empty">Поки що немає обраних ресторанів.</p>
-                ) : (
-                  <ul className="profile-pref-list">
-                    {filteredWhitelistRestaurants.map((item) => (
-                      <li key={item.id}>
-                        <Link to={`/restaurants/${item.id}`}>
-                          <strong>{item.name}</strong>
-                          {item.city && <span>{item.city}</span>}
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => setPrefs(toggleWhitelistRestaurant(item))}
-                        >
-                          Прибрати
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </>
-          )}
-
-          {activeTab === 'blacklist' && (
-            <>
-              <span className="sm-eyebrow">Постійні вподобання</span>
-              <h2 className="profile-panel__title">Чорний список</h2>
-              <p className="profile-panel__sub">
-                Приховані страви, ресторани та інгредієнти не відображатимуться у видачі.
-              </p>
-
-              <div className="profile-list-search">
-                <span aria-hidden="true">⌕</span>
-                <input
-                  type="search"
-                  placeholder="Знайти страву або ресторан"
-                  value={listSearch}
-                  onChange={(event) => setListSearch(event.target.value)}
-                />
-              </div>
-
-              <div className="profile-list-group">
-                <h3 className="sm-serif">Страви</h3>
-                {filteredBlacklistDishes.length === 0 ? (
-                  <p className="profile-list-empty">Прихованих страв немає.</p>
-                ) : (
-                  <ul className="profile-pref-list">
-                    {filteredBlacklistDishes.map((item) => (
-                      <li key={item.id}>
-                        <Link to={`/restaurants/${item.restaurantId}/dishes/${item.id}`}>
-                          <strong>{item.title}</strong>
-                          {item.restaurantName && <span>{item.restaurantName}</span>}
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => setPrefs(toggleBlacklistDish(item))}
-                        >
-                          Повернути
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              <div className="profile-list-group">
-                <h3 className="sm-serif">Ресторани</h3>
-                {filteredBlacklistRestaurants.length === 0 ? (
-                  <p className="profile-list-empty">Прихованих ресторанів немає.</p>
-                ) : (
-                  <ul className="profile-pref-list">
-                    {filteredBlacklistRestaurants.map((item) => (
-                      <li key={item.id}>
-                        <Link to={`/restaurants/${item.id}`}>
-                          <strong>{item.name}</strong>
-                          {item.city && <span>{item.city}</span>}
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => setPrefs(toggleBlacklistRestaurant(item))}
-                        >
-                          Повернути
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              <div className="profile-list-group">
-                <h3 className="sm-serif">Інгредієнти та речовини</h3>
-                <form className="profile-ingredient-add" onSubmit={handleAddBlacklistIngredient}>
-                  <input
-                    type="text"
-                    placeholder="Наприклад, арахіс"
-                    value={newIngredient}
-                    onChange={(event) => setNewIngredient(event.target.value)}
-                  />
-                  <button type="submit">Додати</button>
-                </form>
-
-                {prefs.blacklistIngredients.length > 0 && (
-                  <div className="profile-chips">
-                    {prefs.blacklistIngredients.map((item) => (
-                      <span key={item} className="profile-chip">
-                        {item}
-                        <button
-                          type="button"
-                          aria-label={`Видалити ${item}`}
-                          onClick={() => setPrefs(removeBlacklistIngredient(item))}
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </section>
-      </div>
+        </div>
+      </section>
     </main>
   );
 }

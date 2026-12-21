@@ -69,9 +69,17 @@ async function getRestaurantById(restaurantId) {
   }
 }
 
-async function getRecommendations({ city, latitude, longitude, page = 1 }) {
+async function getRecommendations({
+  city,
+  latitude,
+  longitude,
+  page = 1,
+  pageSize = 6,
+  signal,
+}) {
   const { data } = await api.get('/restaurants/recommendations', {
-    params: { city: city || undefined, latitude, longitude, page, pageSize: 5 },
+    params: { city: city || undefined, latitude, longitude, page, pageSize },
+    signal,
   });
   return data;
 }

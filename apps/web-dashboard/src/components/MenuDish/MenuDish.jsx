@@ -40,31 +40,24 @@ function MenuDish({ dish }) {
       </div>
 
       <div className="menu-dish__content">
-        {dish.category && (
-          <span className="menu-dish__category">{dish.category}</span>
-        )}
-
         <h3 className="menu-dish__title">{dish.title}</h3>
 
-        {dish.description?.trim() && (
-          <p className="menu-dish__description">{dish.description}</p>
-        )}
-
-        <div className="menu-dish__bottom">
-          <div className="menu-dish__price-wrap">
-            <strong className="menu-dish__price">{price}</strong>
-            {dish.weight != null && (
-              <span className="menu-dish__weight">{dish.weight} г</span>
-            )}
-          </div>
-
-          <span
-            className={`menu-dish__status${
-              isUnavailable ? ' menu-dish__status--unavailable' : ' menu-dish__status--available'
-            }`}
-          >
-            {isUnavailable ? 'Тимчасово недоступна' : 'Доступно зараз'}
+        <div className="menu-dish__meta-row">
+          <span className="menu-dish__weight">
+            {dish.weight != null ? `${dish.weight} г` : ''}
           </span>
+          <strong className="menu-dish__price">{price}</strong>
+        </div>
+
+        <div className="menu-dish__tags-row">
+          {dish.category && (
+            <span className="menu-dish__tag-pill">{dish.category}</span>
+          )}
+          {isUnavailable && (
+            <span className="menu-dish__status menu-dish__status--unavailable">
+              Недоступно
+            </span>
+          )}
         </div>
       </div>
     </Link>

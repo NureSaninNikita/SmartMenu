@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import MenuDish from '../../components/MenuDish/MenuDish';
+import DishRecommendations from '../../components/DishRecommendations/DishRecommendations';
 import RestaurantReviews from '../../components/Feedback/RestaurantReviews';
 import restaurantsService, {
   isRestaurantOpenNow,
@@ -182,7 +183,6 @@ function RestaurantContent({ restaurantId, session, onOpenAuth }) {
     return dishes.filter((dish) => dish.status === 'Available');
   }, [dishes, availableOnly]);
 
-  // Estimate average check from real menu dishes loaded from DB
   const estimatedCheck = useMemo(() => {
     const validPrices = dishes
       .map((d) => Number(d.price))
@@ -406,6 +406,16 @@ function RestaurantContent({ restaurantId, session, onOpenAuth }) {
                 </button>
               )}
             </div>
+
+            {session && (
+              <div style={{ marginBottom: 22 }}>
+                <DishRecommendations
+                  restaurantId={restaurant.id}
+                  session={session}
+                  titleId="restaurant-menu-recommendations-title"
+                />
+              </div>
+            )}
 
             <div className="restaurant-menu-controls">
               <div className="restaurant-menu-search">

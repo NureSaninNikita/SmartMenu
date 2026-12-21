@@ -1,11 +1,12 @@
 .dish-page-wrap {
   width: 100%;
+  background: var(--cream);
 }
 
 .dish-page {
-  max-width: var(--container-max);
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 24px 24px 56px;
+  padding: 24px 24px 40px;
 }
 
 .dish-page__nav {
@@ -14,43 +15,38 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px 24px;
-  margin-bottom: 24px;
+  margin-bottom: 18px;
 }
 
 .dish-page__back {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--muted);
+  color: var(--primary);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 
 .dish-page__back:hover {
+  text-decoration: underline;
+}
+
+.dish-page__restaurant-crumb {
   color: var(--primary);
-}
-
-.dish-page__nav-links {
-  display: flex;
-  gap: 18px;
-}
-
-.dish-page__nav-links a {
-  color: var(--muted);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
 }
 
-.dish-page__nav-links a:hover {
-  color: var(--primary);
+.dish-page__restaurant-crumb:hover {
+  text-decoration: underline;
 }
 
 .dish-page__message {
-  padding: 56px 24px;
+  padding: 48px 24px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: 16px;
   background: var(--surface);
   color: var(--muted);
   text-align: center;
@@ -66,33 +62,35 @@
   display: inline-block;
   margin-top: 16px;
   padding: 10px 20px;
-  border-radius: var(--radius-md);
+  border-radius: 10px;
   background: var(--primary);
   color: #fff;
   font-weight: 700;
   text-decoration: none;
 }
 
-/* 2-Column Hero matching Figma /dish/1 */
+/* Unified White Hero Card matching Figma Dish screen */
 .dish-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  align-items: start;
-  gap: 44px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid #e1ebe8;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 4px 18px rgba(18, 70, 75, 0.05);
 }
 
 .dish-hero__media {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  background: var(--selected);
 }
 
 .dish-hero__photo-frame {
   position: relative;
-  aspect-ratio: 4 / 5;
+  flex: 1;
+  min-height: 380px;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
   background: var(--selected);
 }
 
@@ -103,43 +101,49 @@
   object-fit: cover;
 }
 
+.dish-hero__image--unavailable {
+  filter: grayscale(1);
+  opacity: 0.78;
+}
+
+.dish-hero__stop-pill {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .dish-hero__placeholder {
   display: grid;
   place-items: center;
   width: 100%;
   height: 100%;
+  min-height: 340px;
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
-}
-
-.dish-hero__category-pill {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  padding: 7px 14px;
-  border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.94);
-  color: var(--primary);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
-  box-shadow: 0 4px 14px rgba(18, 70, 75, 0.12);
 }
 
 .dish-hero__thumbs {
   display: flex;
-  gap: 10px;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #f6faf9;
+  border-top: 1px solid var(--line-soft);
 }
 
 .dish-hero__thumb {
-  width: 78px;
-  height: 78px;
+  width: 60px;
+  height: 60px;
   padding: 0;
   overflow: hidden;
   border: 2px solid transparent;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--selected);
   cursor: pointer;
 }
@@ -156,78 +160,67 @@
 }
 
 .dish-hero__info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   min-width: 0;
+  padding: 34px 36px;
 }
 
-.dish-hero__restaurant-link {
-  display: inline-block;
-  margin-bottom: 10px;
+.dish-hero__eyebrow {
+  margin: 0 0 8px;
   color: var(--primary);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
-  text-decoration: none;
-}
-
-.dish-hero__restaurant-link:hover {
-  text-decoration: underline;
 }
 
 .dish-hero__title {
-  margin: 0 0 14px;
-  font-family: var(--font-sans);
-  font-weight: 800;
-  font-size: clamp(32px, 4vw, 46px);
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  margin: 0 0 10px;
   color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
   overflow-wrap: anywhere;
 }
 
-.dish-hero__meta-row {
+.dish-hero__description {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-line;
+}
+
+.dish-hero__price-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px 20px;
-  margin-bottom: 14px;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
+  gap: 12px;
+  margin-bottom: 20px;
 }
 
-.dish-hero__rating-meta strong {
-  color: var(--ink);
-}
-
-.dish-hero__star {
-  color: var(--star-gold);
-}
-
-.dish-hero__prep-time {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.dish-hero__weight {
-  color: var(--ink);
+.dish-hero__price {
+  color: var(--primary);
+  font-family: var(--font-sans);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 .dish-hero__availability {
-  display: inline-block;
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
   font-size: 12px;
   font-weight: 700;
 }
 
 .dish-hero__availability--available {
-  background: var(--success-bg);
-  color: var(--success-text);
+  background: var(--selected);
+  color: var(--primary);
 }
 
 .dish-hero__availability--unavailable {
@@ -235,135 +228,113 @@
   color: var(--unavailable-soft-text);
 }
 
-.dish-hero__divider {
-  margin: 18px 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-}
-
-.dish-hero__description {
-  margin: 0 0 20px;
-  color: var(--muted);
-  font-size: 15px;
-  line-height: 1.75;
-  white-space: pre-line;
-}
-
-/* Ingredients box (#e6f2f1) */
-.dish-ingredients-box {
+.dish-hero__summary-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   padding: 16px 18px;
-  border-radius: var(--radius-md);
+  border-radius: 14px;
   background: var(--selected);
-  margin-bottom: 18px;
 }
 
-.dish-ingredients-box__label {
-  display: block;
-  margin-bottom: 6px;
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-}
-
-.dish-ingredients-box__text {
-  margin: 0;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.6;
-}
-
-.dish-ingredients-box__empty {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-/* Nutrition KBZHU */
-.dish-nutrition {
-  margin-bottom: 22px;
-}
-
-.dish-nutrition h2 {
-  margin: 0 0 10px;
-  font-family: var(--font-sans);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-
-.dish-nutrition__grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin: 0;
-}
-
-.dish-nutrition__grid > div {
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-}
-
-.dish-nutrition__grid dt {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.dish-nutrition__grid dd {
-  margin: 4px 0 0;
-  color: var(--ink);
-  font-size: 16px;
-  font-weight: 700;
-}
-
-/* Price Row */
-.dish-price-block {
+.dish-hero__summary-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px;
-  margin: 24px 0;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
 }
 
-.dish-price-block__label {
-  display: block;
+.dish-hero__match-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dish-hero__match-pill--muted {
+  background: #ffffff;
+  color: var(--muted);
+}
+
+.dish-hero__ingredients-line {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.dish-nutrition__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.dish-nutrition__grid > div {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.dish-nutrition__grid dt {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dish-nutrition__grid dd {
+  margin: 2px 0 0;
   color: var(--muted);
   font-size: 12px;
+  font-weight: 600;
 }
 
-.dish-price-block__value {
-  color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: 32px;
-  line-height: 1.15;
+.dish-hero__meta-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(18, 70, 75, 0.1);
+}
+
+.dish-hero__prep-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .dish-price-block__actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .dish-price-block__whitelist-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 46px;
-  padding: 10px 20px;
+  min-height: 34px;
+  padding: 6px 12px;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: 8px;
   background: var(--primary);
   color: #fff;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -376,81 +347,26 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 46px;
-  padding: 10px 18px;
-  border: 1.5px solid #e6c6be;
-  border-radius: var(--radius-md);
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid #d7e3e0;
+  border-radius: 8px;
   background: var(--surface);
-  color: var(--accent-dark);
-  font-size: 13px;
+  color: var(--muted);
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .dish-price-block__blacklist-btn:hover {
+  border-color: var(--danger-border);
   background: var(--danger-bg);
+  color: var(--danger-text);
 }
 
-/* Restaurant Link Card */
-.dish-restaurant-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface-warm);
-  color: var(--ink);
-  text-decoration: none;
-  transition: border-color 150ms ease, background-color 150ms ease;
-}
-
-.dish-restaurant-card:hover {
-  border-color: var(--primary);
-  background: var(--surface);
-}
-
-.dish-restaurant-card__avatar {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--selected);
-  color: var(--primary-dark);
-  font-family: var(--font-serif);
-  font-size: 18px;
-}
-
-.dish-restaurant-card__text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.dish-restaurant-card__text span {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.dish-restaurant-card__text strong {
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.dish-restaurant-card__arrow {
-  margin-left: auto;
-  color: var(--primary);
-  font-size: 18px;
-}
-
-/* Reviews Section */
+/* Reviews Section matching Figma */
 .dish-reviews {
-  margin-top: 56px;
-  padding-top: 40px;
-  border-top: 1px solid var(--line);
+  margin-top: 32px;
 }
 
 .dish-reviews__header {
@@ -458,87 +374,304 @@
   align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 24px;
+  gap: 14px;
+  margin-bottom: 16px;
 }
 
 .dish-reviews__header h2 {
   margin: 0;
-  font-size: clamp(26px, 3vw, 34px);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
-.dish-reviews__summary {
+.dish-reviews__sort-wrap {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  gap: 4px;
 }
 
-.dish-reviews__score {
+.dish-reviews__sort-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.dish-reviews__sort-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dish-reviews__sort-select {
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
   color: var(--ink);
-  font-size: 28px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dish-reviews__sort-select:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.dish-reviews__sort-help-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--selected);
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.dish-reviews__info-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid #d4e6e4;
+  border-radius: 12px;
+  background: var(--selected);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dish-hero__taste-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid #d5e6e4;
+  border-radius: 14px;
+  background: var(--selected);
+}
+
+.dish-hero__taste-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 13px;
   font-weight: 800;
 }
 
-.dish-reviews__score > span {
-  color: var(--star-gold);
+.dish-hero__taste-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(0, 109, 119, 0.14);
 }
 
-.dish-reviews__score small {
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 500;
+.dish-hero__taste-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
 }
 
-.dish-reviews__count {
+.dish-hero__taste-note {
+  margin: 0;
   color: var(--muted);
   font-size: 12px;
+  line-height: 1.45;
+}
+
+.dish-hero__taste-note strong {
+  color: var(--ink);
+}
+
+.dish-hero__taste-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dish-hero__taste-item {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.dish-hero__taste-item strong {
+  display: block;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.dish-hero__taste-item span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dish-hero__extra-details {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dish-nutrition__grid--inline {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.dish-reviews__banner-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 5px 16px;
+  border: 1px solid #d5e3e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.dish-reviews__banner-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .dish-reviews__forms {
   display: grid;
-  gap: 18px;
+  gap: 14px;
+  margin-bottom: 18px;
 }
 
-/* Full-bleed Pale Mint-Blue Band for Related Dishes matching Figma */
-.dish-related-band {
-  width: 100%;
+.feedback-item--figma {
+  padding: 18px 22px;
+  border: 1px solid #e1ebe8;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.feedback-item__author-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.feedback-item__match-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--selected);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.feedback-item__date {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.feedback-item__star-line {
+  margin: 6px 0 0;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.dish-reviews__all-link-wrap {
+  margin-top: 16px;
+}
+
+.dish-reviews__all-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.dish-reviews__all-link:hover {
+  border-color: var(--primary);
   background: var(--selected);
 }
 
+/* Related Dishes & Recommendations */
+.dish-related-band {
+  width: 100%;
+  background: rgba(230, 242, 241, 0.55);
+}
+
 .dish-related {
-  max-width: var(--container-max);
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 48px 24px 64px;
+  padding: 24px 24px 48px;
+}
+
+.dish-related--recs {
+  padding-top: 8px;
+  padding-bottom: 32px;
 }
 
 .dish-related__head {
-  margin-bottom: 24px;
+  margin-bottom: 18px;
 }
 
 .dish-related__head h2 {
   margin: 0;
-  font-size: clamp(24px, 3vw, 32px);
+  font-size: 22px;
   font-weight: 800;
+  color: var(--ink);
 }
 
 .dish-related__grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
 }
 
 @media (max-width: 900px) {
   .dish-hero {
     grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
   }
 
   .dish-hero__photo-frame {
+    min-height: 280px;
     aspect-ratio: 4 / 3;
   }
 
-  .dish-nutrition__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .dish-hero__info {
+    padding: 24px 20px;
   }
 
   .dish-related__grid {
@@ -548,7 +681,7 @@
 
 @media (max-width: 600px) {
   .dish-page {
-    padding: 20px 16px 56px;
+    padding: 18px 14px 36px;
   }
 
   .dish-related__grid {

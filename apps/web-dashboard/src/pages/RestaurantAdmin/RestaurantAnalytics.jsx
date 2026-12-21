@@ -13,26 +13,17 @@ const ratingFormatter = new Intl.NumberFormat('uk-UA', {
   maximumFractionDigits: 2,
 });
 
-const statusLabels = {
-  Available: 'Доступна',
-  Unavailable: 'Недоступна',
-  Archived: 'Архівна',
-};
-
 function dateValue(date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
-
   return `${year}-${month}-${day}`;
 }
 
-function initialPeriod() {
+function periodForDays(days) {
   const today = new Date();
   const start = new Date(today);
-
-  start.setDate(start.getDate() - 29);
-
+  start.setDate(start.getDate() - (days - 1));
   return {
     from: dateValue(start),
     to: dateValue(today),
@@ -42,9 +33,7 @@ function initialPeriod() {
 function requestPeriod(period) {
   const start = new Date(`${period.from}T00:00:00`);
   const end = new Date(`${period.to}T00:00:00`);
-
   end.setDate(end.getDate() + 1);
-
   return {
     from: start.toISOString(),
     to: end.toISOString(),
@@ -62,12 +51,7 @@ function RatingResults({ restaurantId, period }) {
     const range = requestPeriod(period);
 
     restaurantAnalyticsService
-      .getRatings(
-        restaurantId,
-        range.from,
-        range.to,
-        controller.signal,
-      )
+      .getRatings(restaurantId, range.from, range.to, controller.signal)
       .then((result) => {
         if (active) setData(result);
       })
@@ -109,124 +93,151 @@ function RatingResults({ restaurantId, period }) {
 
   if (!data) return null;
 
-  const dishes = data.dishes || [];
+  const dishes = [...(data.dishes || [])].sort(
+    (a, b) => (b.ratingCount || 0) - (a.ratingCount || 0),
+  );
+  const maxRatings = Math.max(1, ...dishes.map((d) => d.ratingCount || 0));
 
   return (
     <>
       <div className="restaurant-analytics__metrics">
         <div className="restaurant-analytics__metric">
-          <span>Оцінок за період</span>
-          <strong>{numberFormatter.format(data.ratingCount)}</strong>
+          <div className="restaurant-analytics__metric-text">
+            <span>Оцінок за період</span>
+            <strong>{numberFormatter.format(data.ratingCount)}</strong>
+          </div>
+          <span className="restaurant-analytics__metric-icon" aria-hidden="true">💬</span>
         </div>
 
         <div className="restaurant-analytics__metric">
-          <span>Середня оцінка</span>
-          <strong>
-            {data.averageRating == null
-              ? 'Немає оцінок'
-              : `${ratingFormatter.format(data.averageRating)} / 5`}
-          </strong>
+          <div className="restaurant-analytics__metric-text">
+            <span>Середня оцінка</span>
+            <strong>
+              {data.averageRating == null
+                ? '—'
+                : ratingFormatter.format(data.averageRating)}
+            </strong>
+          </div>
+          <span className="restaurant-analytics__metric-icon" aria-hidden="true">☆</span>
         </div>
 
         <div className="restaurant-analytics__metric">
-          <span>Страв з оцінками</span>
-          <strong>{numberFormatter.format(dishes.length)}</strong>
+          <div className="restaurant-analytics__metric-text">
+            <span>Оцінених страв</span>
+            <strong>{numberFormatter.format(dishes.length)}</strong>
+          </div>
+          <span className="restaurant-analytics__metric-icon" aria-hidden="true">◎</span>
         </div>
       </div>
 
-      <div className="admin-section__heading">
-        <div>
-          <h2>Оцінки страв</h2>
+      <div className="admin-card">
+        <div className="restaurant-analytics__card-head">
+          <h2>Популярність страв</h2>
+          <p>Рейтинг за кількістю оцінок гостей</p>
         </div>
-      </div>
 
-      {dishes.length === 0 ? (
-        <div className="admin-message">
-          За обраний період оцінок немає. Спробуйте змінити дати.
-        </div>
-      ) : (
-        <div className="admin-table-wrapper restaurant-analytics__table-wrapper">
-          <table className="admin-table restaurant-analytics__table">
-
-            <thead>
-              <tr>
-                <th scope="col">Страва</th>
-                <th scope="col">Статус</th>
-                <th scope="col">Кількість оцінок</th>
-                <th scope="col">Середня оцінка</th>
-                <th scope="col">Дія</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {dishes.map((dish) => (
-                <tr key={dish.id}>
-                  <th scope="row">
-                    <span className="admin-table__name">
-                      {dish.title}
-                    </span>
-                  </th>
-
-                  <td>
-                    <span
-                      className={`admin-status ${
-                        dish.status === 'Available'
-                          ? 'admin-status--active'
-                          : 'admin-status--inactive'
-                      }`}
-                    >
-                      {statusLabels[dish.status] || dish.status}
-                    </span>
-                  </td>
-
-                  <td className="restaurant-analytics__number">
-                    {numberFormatter.format(dish.ratingCount)}
-                  </td>
-
-                  <td className="restaurant-analytics__number">
-                    {dish.averageRating == null
-                      ? 'Немає оцінок'
-                      : `${ratingFormatter.format(dish.averageRating)} / 5`}
-                  </td>
-
-                  <td>
-                    {dish.status === 'Archived' ? (
-                      <span className="admin-table__secondary">
-                        Страва в архіві
-                      </span>
-                    ) : (
-                      <Link
-                        className="admin-button"
-                        to={`/restaurants/${restaurantId}/dishes/${dish.id}`}
-                      >
-                        Відкрити
-                      </Link>
-                    )}
-                  </td>
+        {dishes.length === 0 ? (
+          <div className="admin-card__empty">
+            За обраний період оцінок немає. Спробуйте змінити дати.
+          </div>
+        ) : (
+          <div className="admin-card__table-scroll">
+            <table className="admin-table admin-table--inside-card restaurant-analytics__table">
+              <thead>
+                <tr>
+                  <th scope="col">Місце</th>
+                  <th scope="col">Страва</th>
+                  <th scope="col">Кількість оцінок</th>
+                  <th scope="col">Середня оцінка</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+
+              <tbody>
+                {dishes.map((dish, idx) => {
+                  const pct = Math.round(((dish.ratingCount || 0) / maxRatings) * 100);
+                  return (
+                    <tr key={dish.id}>
+                      <td>
+                        <span className="restaurant-analytics__rank">{idx + 1}</span>
+                      </td>
+
+                      <th scope="row">
+                        <div className="restaurant-dishes__dish-cell">
+                          <span className="restaurant-dishes__thumb" aria-hidden="true">🍽</span>
+                          {dish.status === 'Archived' ? (
+                            <span className="admin-table__name">
+                              {dish.title} <small className="admin-table__secondary">(в архіві)</small>
+                            </span>
+                          ) : (
+                            <Link
+                              className="restaurant-analytics__dish-link"
+                              to={`/restaurants/${restaurantId}/dishes/${dish.id}`}
+                            >
+                              {dish.title}
+                            </Link>
+                          )}
+                        </div>
+                      </th>
+
+                      <td>
+                        <div className="restaurant-analytics__bar-cell">
+                          <div className="restaurant-analytics__progress-track" aria-hidden="true">
+                            <div
+                              className="restaurant-analytics__progress-fill"
+                              style={{ width: `${Math.max(6, pct)}%` }}
+                            />
+                          </div>
+                          <strong className="restaurant-analytics__number">
+                            {numberFormatter.format(dish.ratingCount)}
+                          </strong>
+                        </div>
+                      </td>
+
+                      <td className="restaurant-analytics__number">
+                        {dish.averageRating == null ? (
+                          '—'
+                        ) : (
+                          <>
+                            <strong>{ratingFormatter.format(dish.averageRating)}</strong>{' '}
+                            <span className="restaurant-analytics__star" aria-hidden="true">★</span>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </>
   );
 }
 
 function AnalyticsPanel({ restaurantId }) {
-  const [draft, setDraft] = useState(initialPeriod);
-  const [period, setPeriod] = useState(initialPeriod);
+  const [preset, setPreset] = useState(30);
+  const [draft, setDraft] = useState(() => periodForDays(30));
+  const [period, setPeriod] = useState(() => periodForDays(30));
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
 
+  function selectPreset(days) {
+    const next = periodForDays(days);
+    setPreset(days);
+    setDraft(next);
+    setPeriod(next);
+    setError('');
+    setRevision((c) => c + 1);
+  }
+
   function applyPeriod(event) {
     event.preventDefault();
-
     if (!draft.from || !draft.to || draft.from > draft.to) {
       setError('Вкажіть коректний період: початок не може бути пізніше кінця.');
       return;
     }
-
+    setPreset(null);
     setError('');
     setPeriod({ ...draft });
     setRevision((current) => current + 1);
@@ -234,48 +245,58 @@ function AnalyticsPanel({ restaurantId }) {
 
   return (
     <>
-      <form
-        className="admin-toolbar restaurant-analytics__period"
-        onSubmit={applyPeriod}
-      >
-        <label className="admin-form__field">
-          Початок періоду
-          <input
-            type="date"
-            required
-            value={draft.from}
-            max={draft.to || undefined}
-            onChange={(event) =>
-              setDraft((current) => ({
-                ...current,
-                from: event.target.value,
-              }))
-            }
-          />
-        </label>
+      <form className="restaurant-analytics__filter-bar" onSubmit={applyPeriod}>
+        <div className="restaurant-analytics__presets" role="group" aria-label="Швидкий вибір періоду">
+          <span className="restaurant-analytics__cal-icon" aria-hidden="true">📅</span>
+          {[
+            { days: 1, label: 'Сьогодні' },
+            { days: 7, label: '7 днів' },
+            { days: 30, label: '30 днів' },
+          ].map((item) => (
+            <button
+              key={item.days}
+              type="button"
+              className={`restaurant-analytics__preset-btn${preset === item.days ? ' restaurant-analytics__preset-btn--active' : ''}`}
+              onClick={() => selectPreset(item.days)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
 
-        <label className="admin-form__field">
-          Кінець періоду
-          <input
-            type="date"
-            required
-            value={draft.to}
-            min={draft.from || undefined}
-            onChange={(event) =>
-              setDraft((current) => ({
-                ...current,
-                to: event.target.value,
-              }))
-            }
-          />
-        </label>
+        <div className="restaurant-analytics__dates">
+          <label className="restaurant-analytics__date-field">
+            <span>Від</span>
+            <input
+              type="date"
+              required
+              value={draft.from}
+              max={draft.to || undefined}
+              onChange={(event) => {
+                setPreset(null);
+                setDraft((current) => ({ ...current, from: event.target.value }));
+              }}
+            />
+          </label>
 
-        <button
-          className="admin-button admin-button--primary"
-          type="submit"
-        >
-          Показати статистику
-        </button>
+          <label className="restaurant-analytics__date-field">
+            <span>До</span>
+            <input
+              type="date"
+              required
+              value={draft.to}
+              min={draft.from || undefined}
+              onChange={(event) => {
+                setPreset(null);
+                setDraft((current) => ({ ...current, to: event.target.value }));
+              }}
+            />
+          </label>
+
+          <button className="admin-button admin-button--sm admin-button--primary" type="submit">
+            Показати
+          </button>
+        </div>
       </form>
 
       {error && (
@@ -329,7 +350,7 @@ function RestaurantAnalytics({ session }) {
   function restaurantName(id) {
     return (
       restaurants.find((item) => String(item.id) === String(id))?.name ||
-      'Назва закладу недоступна'
+      'Заклад'
     );
   }
 
@@ -337,8 +358,24 @@ function RestaurantAnalytics({ session }) {
     <main className="admin-page restaurant-analytics">
       <div className="admin-section__heading">
         <div>
-          <h1>Статистика закладу</h1>
+          <h1>Аналітика</h1>
+          <p>Відстежуйте оцінки гостей і популярність страв за обраний період.</p>
         </div>
+
+        {restaurantIds.length > 1 && (
+          <select
+            className="restaurant-dishes__select-place"
+            aria-label="Обрати заклад"
+            value={restaurantId}
+            onChange={(event) => setSelectedId(event.target.value)}
+          >
+            {restaurantIds.map((id) => (
+              <option key={id} value={id}>
+                {restaurantName(id)}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       {restaurantId == null ? (
@@ -346,42 +383,7 @@ function RestaurantAnalytics({ session }) {
           За вами не закріплено жодного закладу.
         </p>
       ) : (
-        <>
-          <div className="admin-toolbar restaurant-analytics__restaurant">
-            {restaurantIds.length > 1 ? (
-              <label className="admin-form__field">
-                Заклад
-                <select
-                  value={restaurantId}
-                  onChange={(event) => setSelectedId(event.target.value)}
-                >
-                  {restaurantIds.map((id) => (
-                    <option key={id} value={id}>
-                      {restaurantName(id)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <div className="admin-form__field">
-                <span>Заклад</span>
-                <strong>{restaurantName(restaurantId)}</strong>
-              </div>
-            )}
-
-            <Link
-              className="admin-button"
-              to={`/restaurants/${restaurantId}`}
-            >
-              Відкрити меню ↗
-            </Link>
-          </div>
-
-          <AnalyticsPanel
-            key={restaurantId}
-            restaurantId={restaurantId}
-          />
-        </>
+        <AnalyticsPanel key={restaurantId} restaurantId={restaurantId} />
       )}
     </main>
   );

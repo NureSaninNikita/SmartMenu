@@ -101,7 +101,45 @@
 }
 
 .restaurant-dishes__table {
+  width: 100%;
   min-width: 780px;
+}
+
+.restaurant-dishes__table th:nth-child(1),
+.restaurant-dishes__table td:nth-child(1) {
+  width: 34%;
+  min-width: 220px;
+}
+
+.restaurant-dishes__table th:nth-child(2),
+.restaurant-dishes__table td:nth-child(2) {
+  width: 22%;
+  min-width: 130px;
+}
+
+.restaurant-dishes__table th:nth-child(3),
+.restaurant-dishes__table td:nth-child(3) {
+  width: 88px;
+  white-space: nowrap;
+}
+
+.restaurant-dishes__table th:nth-child(4),
+.restaurant-dishes__table td:nth-child(4) {
+  width: 112px;
+  white-space: nowrap;
+}
+
+.restaurant-dishes__table th:nth-child(5),
+.restaurant-dishes__table td:nth-child(5) {
+  width: 158px;
+  white-space: nowrap;
+}
+
+.restaurant-dishes__table th:nth-child(6),
+.restaurant-dishes__table td:nth-child(6) {
+  width: 84px;
+  white-space: nowrap;
+  text-align: right;
 }
 
 .restaurant-dishes__table .admin-table__secondary {
@@ -150,4 +188,101 @@
   .restaurant-dishes__filters {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+
+/* Figma RestaurantAdmin Menu & Stop-list additions */
+.restaurant-dishes__head-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.restaurant-dishes__select-place {
+  width: auto !important;
+  min-width: 180px;
+}
+
+.restaurant-dishes__pills-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px 12px;
+}
+
+.restaurant-dishes__pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.restaurant-dishes__pill {
+  padding: 6px 14px;
+  border: 1px solid #d7e5e3;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.restaurant-dishes__pill--active {
+  border-color: #bfe0da;
+  background: var(--selected);
+  color: var(--primary);
+}
+
+.restaurant-dishes__search {
+  max-width: 240px;
+  min-width: 180px;
+}
+
+.restaurant-dishes__tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 5px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--selected);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.restaurant-dishes__dish-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.restaurant-dishes__thumb {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--selected);
+  color: var(--primary);
+  font-size: 16px;
+}
+
+.restaurant-dishes__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.restaurant-dishes__weight {
+  color: var(--muted);
+  white-space: nowrap;
 }

@@ -3,25 +3,74 @@
 }
 
 .admin-reviews__table {
-  min-width: 850px;
+  width: 100%;
+  min-width: 0;
+  table-layout: auto;
 }
 
+.admin-reviews__table th:nth-child(1),
+.admin-reviews__table td:nth-child(1) {
+  min-width: 118px;
+  width: 14%;
+}
+
+.admin-reviews__table th:nth-child(1) .admin-table__name {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.admin-reviews__table th:nth-child(2),
 .admin-reviews__table td:nth-child(2) {
-  width: 50%;
-  min-width: 280px;
+  min-width: 140px;
+  width: 18%;
+}
+
+.admin-reviews__table th:nth-child(3),
+.admin-reviews__table td:nth-child(3) {
+  min-width: 180px;
+  width: 28%;
+}
+
+.admin-reviews__table th:nth-child(4),
+.admin-reviews__table td:nth-child(4) {
+  width: 58px;
+  white-space: nowrap;
+}
+
+.admin-reviews__table th:nth-child(5),
+.admin-reviews__table td:nth-child(5) {
+  width: 106px;
+  white-space: nowrap;
+}
+
+.admin-reviews__table th:nth-child(6),
+.admin-reviews__table td:nth-child(6) {
+  width: 110px;
+  white-space: nowrap;
+}
+
+.admin-reviews__table th:nth-child(7),
+.admin-reviews__table td:nth-child(7) {
+  width: 136px;
+  white-space: nowrap;
+  text-align: right;
 }
 
 .admin-reviews__text {
-  margin: 10px 0 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .admin-reviews__rating {
-  display: inline-block;
-  margin-left: 12px;
-  color: #956112;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--primary);
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -35,7 +84,7 @@
   color: #47666b;
   font-size: 14px;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .admin-reviews__reason {
@@ -51,16 +100,17 @@
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 3px;
   vertical-align: middle;
 }
 
 .admin-reviews__dish {
-  font-weight: 600;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .admin-reviews__target a {
-  color: #007986;
+  color: var(--primary);
   text-decoration: none;
 }
 
@@ -69,6 +119,6 @@
 }
 
 .admin-reviews__target a:focus-visible {
-  outline: 3px solid #80b8be;
-  outline-offset: 3px;
+  outline: 2.5px solid var(--primary);
+  outline-offset: 2px;
 }
